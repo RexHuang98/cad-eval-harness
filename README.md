@@ -37,25 +37,32 @@ Each reference model's volume is also checked against a hand-derived formula whe
 
 6 mechanical & robotics parts across 3 difficulty tiers:
 
-| Task ID | Difficulty | Pass@1 (Zero-shot + Skill) | Pass@3 (With Harness) | Turns Run | Outcome |
+| Task ID | Difficulty | Pass@1 (Zero-shot + Skill) | Pass@3 (With Harness) | Turns Used | Outcome |
 | :--- | :--- | :---: | :---: | :---: | :--- |
 | `easy_01_hollow_cylinder` | Easy | PASS | PASS | 1 | Exact match |
-| `easy_02_mounting_plate` | Easy | FAIL | unknown | 1 | Holes correct, but added unrequested 1 mm corner fillets |
-| `medium_01_l_bracket` | Medium | FAIL | FAIL | 3 | Turn 2 wall hole missed the part; turn 3 had a syntax error |
-| `medium_02_stepped_flange` | Medium | FAIL | unknown | 1 | Bolt holes only 0.57 mm deep instead of through |
-| `hard_01_u_clevis` | Hard | FAIL | unknown | 2 | Base hole cut into the edge of the left wall |
-| `hard_02_sensor_enclosure` | Hard | FAIL | FAIL | 3 | Cable hole on the wrong wall, at the bottom edge |
-| **Overall** | **6 Tasks** | **1/6 (16.7%)** | **at least 1/6** | — | Gain from self-repair not yet measured |
+| `easy_02_mounting_plate` | Easy | PASS | PASS | 1 | Exact match |
+| `medium_01_l_bracket` | Medium | FAIL | FAIL | 3 | Turn 2 wall hole 5 mm too low; turn 3 moved the wall outside the base |
+| `medium_02_stepped_flange` | Medium | PASS | PASS | 1 | Exact match |
+| `hard_01_u_clevis` | Hard | FAIL | **PASS** | 3 | Repaired after a crash and a misplaced-hole diagnosis |
+| `hard_02_sensor_enclosure` | Hard | FAIL | FAIL | 3 | Cable hole on the wrong wall, at the top edge |
+| **Overall** | **6 Tasks** | **3/6 (50.0%)** | **4/6 (66.7%)** | — | Self-repair recovered 1 of 3 failures |
 
-**These numbers replace an earlier result of 3/6 Pass@1 and 5/6 Pass@3.** The first verifier checked only bounding box and volume at 2%, and accepted four wrong parts. The table re-scores the same saved model outputs with the current verifier (`results/eval_report_rescored.json`). Pass@3 is unknown for three tasks because the original run stopped as soon as the old verifier reported a pass, so the remaining repair turns never ran. Measuring the gain from self-repair needs a fresh run.
+Source: `results/eval_report.json`. Hole positions in every exported part were also measured separately and agree with these verdicts.
+
+**Treat these numbers as one sample.** An earlier run with the same model, prompts and temperature 0 scored only 1/6 on Pass@1 under the same verifier (`results/eval_report_run1_rescored.json`), and every first-turn answer differed between the two runs. Six tasks run once cannot separate a real improvement from this variation, so comparing prompts or models needs repeated runs.
+
+This README previously reported 3/6 and 5/6 for that earlier run. Those figures came from a weaker verifier that checked only bounding box and volume at 2% and accepted four wrong parts.
 
 ## Observed Engineering Failure Modes
 
-1. **API & Selector Hallucination (L1):** The model invented CadQuery arguments (`workplane(centerPoint=...)`) and selector strings (`edges("|Y and Z[3]")`). In all three cases, returning the traceback produced a script that ran on the next turn, although the geometry was still wrong.
-2. **Workplane Origin Carry-Over (L3):** By default, `faces(...).workplane()` projects the *previous* workplane's origin onto the new face; it does not use the face center or the global origin. This misplaced holes in `medium_01`, `hard_01` and `hard_02`.
-3. **Offset From a Solid (L3):** On `medium_02`, `workplane(offset=8)` was called on the whole solid, so the offset started at its center of mass. The holes began at `Z=15.43` instead of `Z=8` and barely cut the disc.
-4. **Inverted Boolean Cut Direction (L3):** On `hard_02`, turn 2 extruded the cavity cut in `+Z` into empty air (184.85% volume error). Volume feedback led the model to fix the cavity on turn 3, but the misplaced cable hole remained.
-5. **Unrequested Decorative Features:** The model added fillets nobody asked for in 4 of 6 first attempts.
+Seen across both runs:
+
+1. **API & Selector Hallucination (L1):** The model invented CadQuery arguments (`workplane(centerPoint=...)`, `workplane(center=...)`) and selector strings (`edges("|Y and Z[3]")`). Returning the traceback produced a script that ran on the next turn, but the geometry was still wrong.
+2. **Workplane Origin Carry-Over (L3):** By default, `faces(...).workplane()` projects the *previous* workplane's origin onto the new face; it does not use the face center or the global origin. This misplaced holes in `medium_01`, `hard_01` and `hard_02`. The successful `hard_01` repair avoided it by cutting from explicit global planes.
+3. **Local Axis Confusion (L3):** On `medium_01`, `transformed(offset=(0, 0, h))` was used to raise a hole on a side wall, but local Z is the face normal, so the hole moved outward instead of up.
+4. **Offset From a Solid (L3):** On `medium_02`, `workplane(offset=8)` was called on the whole solid, so the offset started at its center of mass. The holes began at `Z=15.43` instead of `Z=8` and barely cut the disc.
+5. **Misread Face Dimensions (L3):** In both runs, `hard_02` got its cable hole on a 70 x 30 mm wall instead of a 50 x 30 mm wall.
+6. **Unrequested Decorative Features:** The model often added fillets nobody asked for: in 4 of 6 first attempts in the first run, and 2 of 6 in the second.
 
 ## Quick Start
 
