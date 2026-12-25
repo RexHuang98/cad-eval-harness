@@ -1,0 +1,209 @@
+import json
+import cadquery as cq
+
+
+def build_tasks():
+    """定义 6 道梯度机械零件题及其标准参考模型"""
+    raw_tasks = [
+        # ---------------- EASY ----------------
+        {
+            "task_id": "easy_01_hollow_cylinder",
+            "difficulty": "Easy",
+            "prompt": (
+                "Create a hollow cylinder (ring) with an outer diameter of 50 mm, "
+                "an inner diameter of 30 mm, and a height of 20 mm. "
+                "Apply a 2 mm chamfer to both the inner and outer circular edges on the top face."
+            ),
+            "model": (
+                cq.Workplane("XY")
+                .circle(25)
+                .circle(15)
+                .extrude(20)
+                .faces(">Z")
+                .edges()
+                .chamfer(2)
+            ),
+        },
+        {
+            "task_id": "easy_02_mounting_plate",
+            "difficulty": "Easy",
+            "prompt": (
+                "Create a rectangular mounting plate of size 80 mm x 50 mm x 8 mm. "
+                "Add one central through-hole with a diameter of 20 mm, and four corner "
+                "through-holes each with a diameter of 6 mm arranged in a 60 mm x 30 mm "
+                "centered rectangular pattern."
+            ),
+            "model": (
+                cq.Workplane("XY")
+                .box(80, 50, 8)
+                .faces(">Z")
+                .workplane()
+                .hole(20)
+                .rect(60, 30, forConstruction=True)
+                .vertices()
+                .hole(6)
+            ),
+        },
+        # ---------------- MEDIUM ----------------
+        {
+            "task_id": "medium_01_l_bracket",
+            "difficulty": "Medium",
+            "prompt": (
+                "Create an L-shaped motor mounting bracket. The horizontal base plate is "
+                "60 mm long (X), 40 mm wide (Y), and 6 mm thick (Z). A vertical wall of "
+                "thickness 6 mm (X), width 40 mm (Y), and total height 50 mm (Z, measured from the bottom of the base) "
+                "is flush with one 40 mm edge of the base. "
+                "Add two 5 mm diameter through-holes on the base plate spaced 20 mm apart along Y, "
+                "centered at 40 mm from the outer face of the vertical wall. "
+                "Add one 16 mm diameter through-hole centered along Y on the vertical wall, "
+                "at a height of 30 mm from the bottom of the base."
+            ),
+            "model": (
+                cq.Workplane("XY")
+                .box(60, 40, 6, centered=(True, True, False))
+                .union(
+                    cq.Workplane("XY")
+                    .center(-27, 0)
+                    .box(6, 40, 50, centered=(True, True, False))
+                )
+                .cut(
+                    cq.Workplane("XY")
+                    .pushPoints([(10, 10), (10, -10)])
+                    .circle(2.5)
+                    .extrude(10)
+                )
+                .cut(
+                    cq.Workplane("YZ")
+                    .center(0, 30)
+                    .circle(8)
+                    .extrude(-40)
+                )
+            ),
+        },
+        {
+            "task_id": "medium_02_stepped_flange",
+            "difficulty": "Medium",
+            "prompt": (
+                "Create a stepped circular shaft flange. The base disc has an outer diameter of 80 mm "
+                "and a thickness of 8 mm. On top of the base disc, add a concentric cylindrical boss "
+                "with a diameter of 40 mm and an additional height of 16 mm (total part height 24 mm). "
+                "Add a central through-bore of diameter 20 mm passing through the entire part. "
+                "Add 4 equally spaced through-holes of diameter 6 mm on the base disc at a pitch circle diameter (PCD) of 60 mm."
+            ),
+            "model": (
+                cq.Workplane("XY")
+                .circle(40)
+                .extrude(8)
+                .faces(">Z")
+                .workplane()
+                .circle(20)
+                .extrude(16)
+                .faces(">Z")
+                .workplane()
+                .hole(20)
+                .faces("<Z")
+                .workplane()
+                .polarArray(30, 0, 360, 4)
+                .hole(6, 8)
+            ),
+        },
+        # ---------------- HARD ----------------
+        {
+            "task_id": "hard_01_u_clevis",
+            "difficulty": "Hard",
+            "prompt": (
+                "Create a U-shaped clevis mount. The horizontal base is 50 mm (X) x 30 mm (Y) x 10 mm (Z). "
+                "Two parallel vertical side walls rise from the two opposite 30 mm edges of the base; "
+                "each wall is 8 mm thick (X), 30 mm wide (Y), and reaches a total height of 40 mm (Z) from the bottom. "
+                "Add a 10 mm diameter horizontal pin hole passing through both vertical walls along the X axis, "
+                "centered along Y and at a height of 28 mm from the bottom. "
+                "Add a central 6 mm diameter vertical through-hole in the base."
+            ),
+            "model": (
+                cq.Workplane("XY")
+                .box(50, 30, 10, centered=(True, True, False))
+                .union(
+                    cq.Workplane("XY")
+                    .center(-21, 0)
+                    .box(8, 30, 40, centered=(True, True, False))
+                )
+                .union(
+                    cq.Workplane("XY")
+                    .center(21, 0)
+                    .box(8, 30, 40, centered=(True, True, False))
+                )
+                .cut(
+                    cq.Workplane("YZ")
+                    .workplane(offset=-30)
+                    .center(0, 28)
+                    .circle(5)
+                    .extrude(60)
+                )
+                .cut(cq.Workplane("XY").circle(3).extrude(15))
+            ),
+        },
+        {
+            "task_id": "hard_02_sensor_enclosure",
+            "difficulty": "Hard",
+            "prompt": (
+                "Create an open-top rectangular sensor housing with outer dimensions "
+                "70 mm (X) x 50 mm (Y) x 30 mm (Z). Hollow out the interior from the top face "
+                "leaving a uniform wall thickness and bottom floor thickness of 4 mm "
+                "(so the inner cavity is 62 mm x 42 mm x 26 mm deep). "
+                "Add one 12 mm diameter circular cable pass-through hole centered on one of the "
+                "50 mm x 30 mm side walls (at 15 mm height from the bottom)."
+            ),
+            "model": (
+                cq.Workplane("XY")
+                .box(70, 50, 30, centered=(True, True, False))
+                .cut(
+                    cq.Workplane("XY")
+                    .workplane(offset=4)
+                    .box(62, 42, 30, centered=(True, True, False))
+                )
+                .cut(
+                    cq.Workplane("YZ")
+                    .workplane(offset=20)
+                    .center(0, 15)
+                    .circle(6)
+                    .extrude(30)
+                )
+            ),
+        },
+    ]
+
+    output_tasks = []
+    for item in raw_tasks:
+        shape = item["model"].val()
+        bb = shape.BoundingBox()
+        bbox_sorted = sorted([round(bb.xlen, 3), round(bb.ylen, 3), round(bb.zlen, 3)])
+        vol = round(shape.Volume(), 3)
+
+        assert shape.isValid(), f"{item['task_id']} is not a valid solid!"
+        assert len(item["model"].solids().vals()) == 1, f"{item['task_id']} is not a single solid!"
+
+        output_tasks.append({
+            "task_id": item["task_id"],
+            "difficulty": item["difficulty"],
+            "prompt": item["prompt"],
+            "ground_truth": {
+                "bbox_sorted_mm": bbox_sorted,
+                "volume_mm3": vol,
+                "bbox_tol_pct": 0.02,
+                "volume_tol_pct": 0.02,
+                "must_be_single_solid": True,
+            },
+        })
+        print(f"[OK] {item['task_id']:26s} | BBox: {bbox_sorted} | Vol: {vol:.1f} mm^3")
+
+    with open("tasks.json", "w", encoding="utf-8") as f:
+        json.dump(output_tasks, f, indent=2, ensure_ascii=False)
+    print("\nSaved 6 benchmark tasks to tasks.json!")
+    
+    from ocp_vscode import show
+    show(raw_tasks[3]["model"])
+
+
+if __name__ == "__main__":
+    build_tasks()
+    

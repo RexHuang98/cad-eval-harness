@@ -1,0 +1,98 @@
+[
+  {
+    "task_id": "easy_01_hollow_cylinder",
+    "difficulty": "Easy",
+    "prompt": "Create a hollow cylinder (ring) with an outer diameter of 50 mm, an inner diameter of 30 mm, and a height of 20 mm. Apply a 2 mm chamfer to both the inner and outer circular edges on the top face.",
+    "ground_truth": {
+      "bbox_sorted_mm": [
+        20.0,
+        50.0,
+        50.0
+      ],
+      "volume_mm3": 24630.086,
+      "bbox_tol_pct": 0.02,
+      "volume_tol_pct": 0.02,
+      "must_be_single_solid": true
+    }
+  },
+  {
+    "task_id": "easy_02_mounting_plate",
+    "difficulty": "Easy",
+    "prompt": "Create a rectangular mounting plate of size 80 mm x 50 mm x 8 mm. Add one central through-hole with a diameter of 20 mm, and four corner through-holes each with a diameter of 6 mm arranged in a 60 mm x 30 mm centered rectangular pattern.",
+    "ground_truth": {
+      "bbox_sorted_mm": [
+        8.0,
+        50.0,
+        80.0
+      ],
+      "volume_mm3": 29034.337,
+      "bbox_tol_pct": 0.02,
+      "volume_tol_pct": 0.02,
+      "must_be_single_solid": true
+    }
+  },
+  {
+    "task_id": "medium_01_l_bracket",
+    "difficulty": "Medium",
+    "prompt": "Create an L-shaped motor mounting bracket. The horizontal base plate is 60 mm long (X), 40 mm wide (Y), and 6 mm thick (Z). A vertical wall of thickness 6 mm (X), width 40 mm (Y), and total height 50 mm (Z, measured from the bottom of the base) is flush with one 40 mm edge of the base. Add two 5 mm diameter through-holes on the base plate spaced 20 mm apart along Y, centered at 40 mm from the outer face of the vertical wall. Add one 16 mm diameter through-hole centered along Y on the vertical wall, at a height of 30 mm from the bottom of the base.",
+    "ground_truth": {
+      "bbox_sorted_mm": [
+        40.0,
+        50.0,
+        60.0
+      ],
+      "volume_mm3": 23518.009,
+      "bbox_tol_pct": 0.02,
+      "volume_tol_pct": 0.02,
+      "must_be_single_solid": true
+    }
+  },
+  {
+    "task_id": "medium_02_stepped_flange",
+    "difficulty": "Medium",
+    "prompt": "Create a stepped circular shaft flange. The base disc has an outer diameter of 80 mm and a thickness of 8 mm. On top of the base disc, add a concentric cylindrical boss with a diameter of 40 mm and an additional height of 16 mm (total part height 24 mm). Add a central through-bore of diameter 20 mm passing through the entire part. Add 4 equally spaced through-holes of diameter 6 mm on the base disc at a pitch circle diameter (PCD) of 60 mm.",
+    "ground_truth": {
+      "bbox_sorted_mm": [
+        24.0,
+        80.0,
+        80.0
+      ],
+      "volume_mm3": 51873.978,
+      "bbox_tol_pct": 0.02,
+      "volume_tol_pct": 0.02,
+      "must_be_single_solid": true
+    }
+  },
+  {
+    "task_id": "hard_01_u_clevis",
+    "difficulty": "Hard",
+    "prompt": "Create a U-shaped clevis mount. The horizontal base is 50 mm (X) x 30 mm (Y) x 10 mm (Z). Two parallel vertical side walls rise from the two opposite 30 mm edges of the base; each wall is 8 mm thick (X), 30 mm wide (Y), and reaches a total height of 40 mm (Z) from the bottom. Add a 10 mm diameter horizontal pin hole passing through both vertical walls along the X axis, centered along Y and at a height of 28 mm from the bottom. Add a central 6 mm diameter vertical through-hole in the base.",
+    "ground_truth": {
+      "bbox_sorted_mm": [
+        30.0,
+        40.0,
+        50.0
+      ],
+      "volume_mm3": 27860.62,
+      "bbox_tol_pct": 0.02,
+      "volume_tol_pct": 0.02,
+      "must_be_single_solid": true
+    }
+  },
+  {
+    "task_id": "hard_02_sensor_enclosure",
+    "difficulty": "Hard",
+    "prompt": "Create an open-top rectangular sensor housing with outer dimensions 70 mm (X) x 50 mm (Y) x 30 mm (Z). Hollow out the interior from the top face leaving a uniform wall thickness and bottom floor thickness of 4 mm (so the inner cavity is 62 mm x 42 mm x 26 mm deep). Add one 12 mm diameter circular cable pass-through hole centered on one of the 50 mm x 30 mm side walls (at 15 mm height from the bottom).",
+    "ground_truth": {
+      "bbox_sorted_mm": [
+        30.0,
+        50.0,
+        70.0
+      ],
+      "volume_mm3": 36843.611,
+      "bbox_tol_pct": 0.02,
+      "volume_tol_pct": 0.02,
+      "must_be_single_solid": true
+    }
+  }
+]
