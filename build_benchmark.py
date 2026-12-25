@@ -8,7 +8,7 @@ from evaluator import measure_solid
 
 
 def build_tasks():
-    """定义 6 道梯度机械零件题及其标准参考模型"""
+    """定义机械零件题及其标准参考模型"""
     raw_tasks = [
         # ---------------- EASY ----------------
         {
@@ -184,6 +184,79 @@ def build_tasks():
                 )
             ),
         },
+        # ---------------- HELD-OUT：编写 skill_prompt.md 时没有参考过的题，不要据此调 prompt ----------------
+        {
+            "task_id": "medium_03_motor_plate",
+            "difficulty": "Medium",
+            "split": "heldout",
+            "prompt": (
+                "Create a motor mounting plate of size 100 mm (X) x 70 mm (Y) x 10 mm (Z). "
+                "Add a central pilot through-bore with a diameter of 30 mm. "
+                "Add four counterbored screw holes in a centered 44 mm x 44 mm square pattern: each has a "
+                "5.5 mm diameter through-hole and a 10 mm diameter counterbore that is 5 mm deep from the top face. "
+                "Add two through-slots with semicircular ends, centered 40 mm to either side of the plate center along X "
+                "and centered along Y. Each slot runs along Y, with an overall length of 30 mm "
+                "(including the rounded ends) and a width of 8 mm."
+            ),
+            "analytic_volume": (
+                100 * 70 * 10 - pi * 15**2 * 10
+                - 4 * (pi * 2.75**2 * 5 + pi * 5**2 * 5)
+                - 2 * (22 * 8 + pi * 4**2) * 10
+            ),
+            "model": (
+                cq.Workplane("XY")
+                .box(100, 70, 10, centered=(True, True, False))
+                .cut(cq.Workplane("XY").circle(15).extrude(10))
+                .cut(cq.Workplane("XY").rect(44, 44, forConstruction=True).vertices().circle(2.75).extrude(10))
+                .cut(
+                    cq.Workplane("XY", origin=(0, 0, 5))
+                    .rect(44, 44, forConstruction=True)
+                    .vertices()
+                    .circle(5)
+                    .extrude(5)
+                )
+                .cut(cq.Workplane("XY").pushPoints([(-40, 0), (40, 0)]).slot2D(30, 8, 90).extrude(10))
+            ),
+        },
+        {
+            "task_id": "hard_03_pillow_block",
+            "difficulty": "Hard",
+            "split": "heldout",
+            "prompt": (
+                "Create a pillow block bearing support. The base is 90 mm (X) x 40 mm (Y) x 12 mm (Z). "
+                "Centered on top of the base is an upright that is 40 mm wide (X) and 24 mm thick (Y). "
+                "Its two sides rise vertically to the bore axis, which is 45 mm above the bottom of the base, and its top "
+                "is a semicircle of radius 20 mm centered on the bore axis (total part height 65 mm). "
+                "Add a 22 mm diameter through-bore running along Y on the bore axis, centered along X. "
+                "Add two 9 mm diameter vertical through-holes in the base, 35 mm to either side of the center along X "
+                "and centered along Y. "
+                "Add two triangular ribs, one on each side of the upright, each 6 mm thick (Y) and centered along Y. "
+                "Each rib is a right triangle that extends 10 mm outward (X) along the top of the base and "
+                "20 mm up (Z) the side of the upright."
+            ),
+            "analytic_volume": (
+                90 * 40 * 12 + 40 * 33 * 24 + pi * 20**2 / 2 * 24 - pi * 11**2 * 24
+                - 2 * pi * 4.5**2 * 12 + 2 * (10 * 20 / 2) * 6
+            ),
+            "model": (
+                cq.Workplane("XY")
+                .box(90, 40, 12, centered=(True, True, False))
+                .union(
+                    # 立柱与两侧筋板画在 XZ 平面，沿 Y 对称拉伸
+                    cq.Workplane("XZ")
+                    .moveTo(-20, 12)
+                    .lineTo(20, 12)
+                    .lineTo(20, 45)
+                    .threePointArc((0, 65), (-20, 45))
+                    .close()
+                    .extrude(12, both=True)
+                )
+                .union(cq.Workplane("XZ").polyline([(20, 12), (30, 12), (20, 32)]).close().extrude(3, both=True))
+                .union(cq.Workplane("XZ").polyline([(-20, 12), (-30, 12), (-20, 32)]).close().extrude(3, both=True))
+                .cut(cq.Workplane("XZ", origin=(0, 0, 45)).circle(11).extrude(30, both=True))
+                .cut(cq.Workplane("XY").pushPoints([(-35, 0), (35, 0)]).circle(4.5).extrude(12))
+            ),
+        },
     ]
 
     output_tasks = []
@@ -201,6 +274,7 @@ def build_tasks():
         output_tasks.append({
             "task_id": item["task_id"],
             "difficulty": item["difficulty"],
+            "split": item.get("split", "dev"),
             "prompt": item["prompt"],
             "ground_truth": {
                 **m,
@@ -216,7 +290,7 @@ def build_tasks():
 
     with open("tasks.json", "w", encoding="utf-8") as f:
         json.dump(output_tasks, f, indent=2, ensure_ascii=False)
-    print("\nSaved 6 benchmark tasks to tasks.json!")
+    print(f"\nSaved {len(output_tasks)} benchmark tasks to tasks.json!")
 
     # 可选：python build_benchmark.py --show，需要已打开 OCP CAD Viewer
     if "--show" in sys.argv:

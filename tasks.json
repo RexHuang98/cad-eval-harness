@@ -2,6 +2,7 @@
   {
     "task_id": "easy_01_hollow_cylinder",
     "difficulty": "Easy",
+    "split": "dev",
     "prompt": "Create a hollow cylinder (ring) with an outer diameter of 50 mm, an inner diameter of 30 mm, and a height of 20 mm. Apply a 2 mm chamfer to both the inner and outer circular edges on the top face.",
     "ground_truth": {
       "bbox_sorted_mm": [
@@ -31,6 +32,7 @@
   {
     "task_id": "easy_02_mounting_plate",
     "difficulty": "Easy",
+    "split": "dev",
     "prompt": "Create a rectangular mounting plate of size 80 mm x 50 mm x 8 mm. Add one central through-hole with a diameter of 20 mm, and four corner through-holes each with a diameter of 6 mm arranged in a 60 mm x 30 mm centered rectangular pattern.",
     "ground_truth": {
       "bbox_sorted_mm": [
@@ -60,6 +62,7 @@
   {
     "task_id": "medium_01_l_bracket",
     "difficulty": "Medium",
+    "split": "dev",
     "prompt": "Create an L-shaped motor mounting bracket. The horizontal base plate is 60 mm long (X), 40 mm wide (Y), and 6 mm thick (Z). A vertical wall of thickness 6 mm (X), width 40 mm (Y), and total height 50 mm (Z, measured from the bottom of the base) is flush with one 40 mm edge of the base. Add two 5 mm diameter through-holes on the base plate spaced 20 mm apart along Y, centered at 40 mm from the outer face of the vertical wall. Add one 16 mm diameter through-hole centered along Y on the vertical wall, at a height of 30 mm from the bottom of the base.",
     "ground_truth": {
       "bbox_sorted_mm": [
@@ -89,6 +92,7 @@
   {
     "task_id": "medium_02_stepped_flange",
     "difficulty": "Medium",
+    "split": "dev",
     "prompt": "Create a stepped circular shaft flange. The base disc has an outer diameter of 80 mm and a thickness of 8 mm. On top of the base disc, add a concentric cylindrical boss with a diameter of 40 mm and an additional height of 16 mm (total part height 24 mm). Add a central through-bore of diameter 20 mm passing through the entire part. Add 4 equally spaced through-holes of diameter 6 mm on the base disc at a pitch circle diameter (PCD) of 60 mm.",
     "ground_truth": {
       "bbox_sorted_mm": [
@@ -118,6 +122,7 @@
   {
     "task_id": "hard_01_u_clevis",
     "difficulty": "Hard",
+    "split": "dev",
     "prompt": "Create a U-shaped clevis mount. The horizontal base is 50 mm (X) x 30 mm (Y) x 10 mm (Z). Two parallel vertical side walls rise from the two opposite 30 mm edges of the base; each wall is 8 mm thick (X), 30 mm wide (Y), and reaches a total height of 40 mm (Z) from the bottom. Add a 10 mm diameter horizontal pin hole passing through both vertical walls along the X axis, centered along Y and at a height of 28 mm from the bottom. Add a central 6 mm diameter vertical through-hole in the base.",
     "ground_truth": {
       "bbox_sorted_mm": [
@@ -147,6 +152,7 @@
   {
     "task_id": "hard_02_sensor_enclosure",
     "difficulty": "Hard",
+    "split": "dev",
     "prompt": "Create an open-top rectangular sensor housing with outer dimensions 70 mm (X) x 50 mm (Y) x 30 mm (Z). Hollow out the interior from the top face leaving a uniform wall thickness and bottom floor thickness of 4 mm (so the inner cavity is 62 mm x 42 mm x 26 mm deep). Add one 12 mm diameter circular cable pass-through hole centered on one of the 50 mm x 30 mm side walls (at 15 mm height from the bottom).",
     "ground_truth": {
       "bbox_sorted_mm": [
@@ -165,6 +171,66 @@
         20.3159,
         25.51,
         29.7489
+      ],
+      "bbox_tol_pct": 0.01,
+      "volume_tol_pct": 0.005,
+      "com_tol_mm": 0.01,
+      "gyration_tol_mm": 0.01,
+      "must_be_single_solid": true
+    }
+  },
+  {
+    "task_id": "medium_03_motor_plate",
+    "difficulty": "Medium",
+    "split": "heldout",
+    "prompt": "Create a motor mounting plate of size 100 mm (X) x 70 mm (Y) x 10 mm (Z). Add a central pilot through-bore with a diameter of 30 mm. Add four counterbored screw holes in a centered 44 mm x 44 mm square pattern: each has a 5.5 mm diameter through-hole and a 10 mm diameter counterbore that is 5 mm deep from the top face. Add two through-slots with semicircular ends, centered 40 mm to either side of the plate center along X and centered along Y. Each slot runs along Y, with an overall length of 30 mm (including the rounded ends) and a width of 8 mm.",
+    "ground_truth": {
+      "bbox_sorted_mm": [
+        10.0,
+        70.0,
+        100.0
+      ],
+      "volume_mm3": 56360.145,
+      "num_faces": 27,
+      "com_offset_mm": [
+        0.0486,
+        0.0,
+        0.0
+      ],
+      "gyration_radii_mm": [
+        22.0285,
+        29.8271,
+        36.8544
+      ],
+      "bbox_tol_pct": 0.01,
+      "volume_tol_pct": 0.005,
+      "com_tol_mm": 0.01,
+      "gyration_tol_mm": 0.01,
+      "must_be_single_solid": true
+    }
+  },
+  {
+    "task_id": "hard_03_pillow_block",
+    "difficulty": "Hard",
+    "split": "heldout",
+    "prompt": "Create a pillow block bearing support. The base is 90 mm (X) x 40 mm (Y) x 12 mm (Z). Centered on top of the base is an upright that is 40 mm wide (X) and 24 mm thick (Y). Its two sides rise vertically to the bore axis, which is 45 mm above the bottom of the base, and its top is a semicircle of radius 20 mm centered on the bore axis (total part height 65 mm). Add a 22 mm diameter through-bore running along Y on the bore axis, centered along X. Add two 9 mm diameter vertical through-holes in the base, 35 mm to either side of the center along X and centered along Y. Add two triangular ribs, one on each side of the upright, each 6 mm thick (Y) and centered along Y. Each rib is a right triangle that extends 10 mm outward (X) along the top of the base and 20 mm up (Z) the side of the upright.",
+    "ground_truth": {
+      "bbox_sorted_mm": [
+        40.0,
+        65.0,
+        90.0
+      ],
+      "volume_mm3": 80509.646,
+      "num_faces": 20,
+      "com_offset_mm": [
+        0.0,
+        12.9823,
+        0.0
+      ],
+      "gyration_radii_mm": [
+        20.1717,
+        22.5558,
+        26.9777
       ],
       "bbox_tol_pct": 0.01,
       "volume_tol_pct": 0.005,

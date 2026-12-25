@@ -1,0 +1,156 @@
+[
+  {
+    "task_id": "medium_03_motor_plate",
+    "difficulty": "Medium",
+    "pass_at_1": false,
+    "pass_at_k": true,
+    "turns_used": 2,
+    "history": [
+      {
+        "turn": 1,
+        "eval": {
+          "l1_exec_pass": false,
+          "l2_geom_valid": false,
+          "l3_dim_pass": false,
+          "overall_pass": false,
+          "pred_bbox_sorted_mm": null,
+          "pred_volume_mm3": null,
+          "bbox_max_err_pct": null,
+          "volume_err_pct": null,
+          "pred_num_faces": null,
+          "pred_com_offset_mm": null,
+          "com_err_mm": null,
+          "pred_gyration_radii_mm": null,
+          "gyration_err_mm": null,
+          "feedback": "Execution Failed (Python Error):\nTraceback (most recent call last):\n  File \"C:\\Users\\yunqi\\AppData\\Local\\Temp\\tmpwn6x8snv\\gen_part.py\", line 48, in <module>\n    result\nTypeError: Workplane.cboreHole() got an unexpected keyword argument 'counterBoreDiameter'\nPlease fix the code and ensure it runs without errors."
+        },
+        "llm_output": "```python\nimport cadquery as cq\n\n# Define parameters\nlength_x = 100.0  # X dimension\nwidth_y = 70.0    # Y dimension\nthickness_z = 10.0 # Z dimension\n\npilot_dia = 30.0\n\n# 44 mm x 44 mm square pattern for mounting holes\npattern_offset = 22.0 # 44 / 2\nthru_dia = 5.5\ncbore_dia = 10.0\ncbore_depth = 5.0\n\n# Slots located 40 mm to either side of center along X, centered along Y (Y=0)\nslot_offset_x = 40.0\nslot_length = 30.0  # overall length including rounded ends\nslot_width = 8.0    # width of the slot\n\n# 1. Base Plate\n# Centered in X and Y, starting at Z=0\nplate = (\n    cq.Workplane(\"XY\")\n    .box(length_x, width_y, thickness_z, centered=(True, True, False))\n)\n\n# 2. Central pilot through-bore\nresult = (\n    plate\n    .faces(\">Z\")\n    .workplane()\n    .circle(pilot_dia / 2.0)\n    .cutThruAll()\n)\n\n# 3. Four counterbored screw holes in a 44x44 mm square pattern\n# Pattern coordinates: (+/-22, +/-22)\nhole_pts = [\n    (pattern_offset, pattern_offset),\n    (-pattern_offset, pattern_offset),\n    (-pattern_offset, -pattern_offset),\n    (pattern_offset, -pattern_offset),\n]\n\nfor pt in hole_pts:\n    result = (\n        result\n        .faces(\">Z\")\n        .workplane()\n        .pushPoints([pt])\n        .cboreHole(\n            diameter=thru_dia,\n            counterBoreDiameter=cbore_dia,\n            counterBoreDepth=cbore_depth,\n            depth=None  # Through-hole\n        )\n    )\n\n# 4. Two through-slots with semicircular ends, length 30 mm, width 8 mm\n# The slot is oriented along Y. Overall length is 30 mm, so distance between arc centers is (30 - 8) = 22 mm.\n# We can create a slot using CadQuery's slot2D method or by drawing a pill shape and extruding cut.\nslot_centers = [\n    (slot_offset_x, 0.0),\n    (-slot_offset_x, 0.0)\n]\n\nfor pt in slot_centers:\n    result = (\n        result\n        .faces(\">Z\")\n        .workplane()\n        .pushPoints([pt])\n        .slot2D(length=slot_length, diameter=slot_width, angle=90.0)\n        .cutThruAll()\n    )\n\n# Export the final solid to output.step\ncq.exporters.export(result, \"output.step\")\n```"
+      },
+      {
+        "turn": 2,
+        "eval": {
+          "l1_exec_pass": true,
+          "l2_geom_valid": true,
+          "l3_dim_pass": true,
+          "overall_pass": true,
+          "pred_bbox_sorted_mm": [
+            10.0,
+            70.0,
+            100.0
+          ],
+          "pred_volume_mm3": 56360.145,
+          "bbox_max_err_pct": 0.0,
+          "volume_err_pct": 0.0,
+          "pred_num_faces": 27,
+          "pred_com_offset_mm": [
+            0.0486,
+            0.0,
+            0.0
+          ],
+          "com_err_mm": 0.0,
+          "pred_gyration_radii_mm": [
+            22.0285,
+            29.8271,
+            36.8544
+          ],
+          "gyration_err_mm": 0.0,
+          "feedback": "PASS: All execution, geometry, and dimensional checks succeeded."
+        },
+        "llm_output": "```python\nimport cadquery as cq\n\n# Define parameters\nlength_x = 100.0  # X dimension\nwidth_y = 70.0    # Y dimension\nthickness_z = 10.0 # Z dimension\n\npilot_dia = 30.0\n\n# 44 mm x 44 mm square pattern for mounting holes\npattern_offset = 22.0 # 44 / 2\nthru_dia = 5.5\ncbore_dia = 10.0\ncbore_depth = 5.0\n\n# Slots located 40 mm to either side of center along X, centered along Y (Y=0)\nslot_offset_x = 40.0\nslot_length = 30.0  # overall length including rounded ends\nslot_width = 8.0    # width of the slot\n\n# 1. Base Plate\n# Centered in X and Y, starting at Z=0\nplate = (\n    cq.Workplane(\"XY\")\n    .box(length_x, width_y, thickness_z, centered=(True, True, False))\n)\n\n# 2. Central pilot through-bore\nresult = (\n    plate\n    .faces(\">Z\")\n    .workplane()\n    .circle(pilot_dia / 2.0)\n    .cutThruAll()\n)\n\n# 3. Four counterbored screw holes in a 44x44 mm square pattern\n# Pattern coordinates: (+/-22, +/-22)\nhole_pts = [\n    (pattern_offset, pattern_offset),\n    (-pattern_offset, pattern_offset),\n    (-pattern_offset, -pattern_offset),\n    (pattern_offset, -pattern_offset),\n]\n\nfor pt in hole_pts:\n    result = (\n        result\n        .faces(\">Z\")\n        .workplane()\n        .pushPoints([pt])\n        .cboreHole(\n            diameter=thru_dia,\n            cboreDiameter=cbore_dia,\n            cboreDepth=cbore_depth,\n            depth=None  # Through-hole\n        )\n    )\n\n# 4. Two through-slots with semicircular ends, length 30 mm, width 8 mm\n# The slot is oriented along Y. Overall length is 30 mm, so distance between arc centers is (30 - 8) = 22 mm.\nslot_centers = [\n    (slot_offset_x, 0.0),\n    (-slot_offset_x, 0.0)\n]\n\nfor pt in slot_centers:\n    result = (\n        result\n        .faces(\">Z\")\n        .workplane()\n        .pushPoints([pt])\n        .slot2D(length=slot_length, diameter=slot_width, angle=90.0)\n        .cutThruAll()\n    )\n\n# Export the final solid to output.step\ncq.exporters.export(result, \"output.step\")\n```"
+      }
+    ]
+  },
+  {
+    "task_id": "hard_03_pillow_block",
+    "difficulty": "Hard",
+    "pass_at_1": false,
+    "pass_at_k": true,
+    "turns_used": 3,
+    "history": [
+      {
+        "turn": 1,
+        "eval": {
+          "l1_exec_pass": false,
+          "l2_geom_valid": false,
+          "l3_dim_pass": false,
+          "overall_pass": false,
+          "pred_bbox_sorted_mm": null,
+          "pred_volume_mm3": null,
+          "bbox_max_err_pct": null,
+          "volume_err_pct": null,
+          "pred_num_faces": null,
+          "pred_com_offset_mm": null,
+          "com_err_mm": null,
+          "pred_gyration_radii_mm": null,
+          "gyration_err_mm": null,
+          "feedback": "Execution Failed (Python Error):\nTraceback (most recent call last):\n  File \"C:\\Users\\yunqi\\AppData\\Local\\Temp\\tmpyuf7non3\\gen_part.py\", line 30, in <module>\n    .lineTo(-20, 45)  # start of arc or box\n  File \"C:\\Users\\yunqi\\.conda\\envs\\cad_eval\\lib\\site-packages\\cadquery\\cq.py\", line 1566, in lineTo\n    p = Edge.makeLine(startPoint, endPoint)\n  File \"C:\\Users\\yunqi\\.conda\\envs\\cad_eval\\lib\\site-packages\\cadquery\\occ_impl\\shapes.py\", line 2647, in makeLine\n    BRepBuilderAPI_MakeEdge(Vector(v1).toPnt(), Vector(v2).toPnt()).Edge()\nOCP.OCP.StdFail.StdFail_NotDone: BRep_API: command not done\nPlease fix the code and ensure it runs without errors."
+        },
+        "llm_output": "```python\nimport cadquery as cq\n\n# 1. Base Plate\n# 90 mm (X) x 40 mm (Y) x 12 mm (Z). Centered on XY, bottom at Z=0.\nbase = cq.Workplane(\"XY\").box(90, 40, 12, centered=(True, True, False))\n\n# 2. Upright\n# 40 mm wide (X), 24 mm thick (Y).\n# Center of bore axis is 45 mm above bottom of base.\n# Total part height is 65 mm. Semicircle of radius 20 mm on top.\n# Center of the semicircle is at Z = 45 mm.\n# The vertical straight sides go from Z = 12 mm up to Z = 45 mm (height = 33 mm).\nupright = (\n    cq.Workplane(\"XY\")\n    .workplane(offset=12)\n    .center(0, 0)\n    .rect(40, 24)\n    .extrude(33)  # Extrude straight up to Z = 45\n)\n\n# Add the semicircular top via the YZ or XZ plane, or by sweeping/extruding a profile.\n# E.g., extrude a 40mm wide block centered at Y=0, spanning Z from 45 to 65 with a rounded top,\n# or simply build a box and fillet, or construct the 2D profile and extrude along X.\n# Let's build the top part as a box from Z=45 to 65, Y from -12 to 12, X from -20 to 20, then fillet the top edge or use a cylinder.\n# Actually, the semicircle is in the XZ plane (radius 20, extruded along Y for 24 mm width).\nupright_top = (\n    cq.Workplane(\"XZ\")\n    .workplane(offset=0)\n    .moveTo(-20, 45)\n    .lineTo(-20, 45)  # start of arc or box\n    # Let's draw the profile on XZ plane: rectangle from X: -20 to 20, Z: 45 to 45 (wait, top is semicircle)\n    # Profile: rect from X: -20 to 20, Z: 45 to 45 + cap.\n    .box(40, 24, 20, centered=(True, True, False))\n    .translate((0, 0, 45))\n)\n\n# Round the top of the upright_top to make it a semicircle of radius 20 (diameter 40 across X)\n# A cylinder along Y with radius 20, length 24, centered at X=0, Z=45.\nupright_cyl = (\n    cq.Workplane(\"XZ\")\n    .workplane(offset=0)\n    .center(0, 45)\n    .circle(20)\n    .extrude(24, both=True)  # symmetric extrusion along Y\n)\n\n# Combine base, upright, and upright top/cylinder into a single solid\nbody = base.union(upright).union(upright_cyl)\n\n# 3. Ribs\n# Two triangular ribs, one on each side of the upright, each 6 mm thick (Y) and centered along Y.\n# Each rib is a right triangle that extends 10 mm outward (X) along the top of the base (Z=12 to 12)\n# and 20 mm up (Z) the side of the upright (from Z=12 to Z=32).\n# Let's build one rib on the +X side, then mirror or build both.\n# Right triangle profile in XZ plane:\n# Starts at (X=20, Z=12), goes to (X=30, Z=12), then up to (X=20, Z=32), and back.\nrib_right = (\n    cq.Workplane(\"XZ\")\n    .workplane(offset=0)\n    .moveTo(20, 12)\n    .lineTo(30, 12)\n    .lineTo(20, 32)\n    .close()\n    .extrude(6, both=True)  # Extrude 6 mm symmetrically along Y\n)\n\nrib_left = (\n    cq.Workplane(\"XZ\")\n    .workplane(offset=0)\n    .moveTo(-20, 12)\n    .lineTo(-30, 12)\n    .lineTo(-20, 32)\n    .close()\n    .extrude(6, both=True)\n)\n\nbody = body.union(rib_right).union(rib_left)\n\n# 4. Subtractive Features\n# - 22 mm diameter through-bore running along Y on the bore axis (Z=45, X=0).\nbore = (\n    cq.Workplane(\"XZ\")\n    .workplane(offset=0)\n    .center(0, 45)\n    .circle(11)  # 22 mm diameter -> radius 11\n    .extrude(100, both=True)\n)\n\n# - Two 9 mm diameter vertical through-holes in the base, 35 mm to either side of the center along X (X = ±35) and centered along Y (Y = 0).\nholes = (\n    cq.Workplane(\"XY\")\n    .pushPoints([(-35, 0), (35, 0)])\n    .circle(4.5)  # 9 mm diameter -> radius 4.5\n    .extrude(50, both=True)\n)\n\n# Perform cuts\nresult = body.cut(bore).cut(holes)\n\n# 5. Fillets (optional tiny fillets to ensure smooth transitions if needed, but not strictly requested; keeping clean)\n# Apply strict output protocol\ncq.exporters.export(result, \"output.step\")\n```"
+      },
+      {
+        "turn": 2,
+        "eval": {
+          "l1_exec_pass": true,
+          "l2_geom_valid": true,
+          "l3_dim_pass": false,
+          "overall_pass": false,
+          "pred_bbox_sorted_mm": [
+            48.0,
+            65.0,
+            90.0
+          ],
+          "pred_volume_mm3": 119346.105,
+          "bbox_max_err_pct": 20.0,
+          "volume_err_pct": 48.24,
+          "pred_num_faces": 23,
+          "pred_com_offset_mm": [
+            0.0,
+            8.2623,
+            0.0
+          ],
+          "com_err_mm": null,
+          "pred_gyration_radii_mm": [
+            22.3746,
+            22.3944,
+            25.7499
+          ],
+          "gyration_err_mm": 2.2029,
+          "feedback": "Dimensional Check Failed:\n- Bounding box mismatch: got sorted dimensions [48.0, 65.0, 90.0] mm, expected [40.0, 65.0, 90.0] mm (max error 20.0% > 1%).\n- Volume mismatch: got 119346.1 mm^3, expected 80509.6 mm^3 (error 48.24% > 0.5%).\n- Face count mismatch: got 23 faces, expected 20. Extra faces usually mean unrequested fillets/chamfers, holes that do not go all the way through, or cuts that hit the wrong place; missing faces mean a feature was never created.\n- Mass distribution mismatch: got radii of gyration [22.3746, 22.3944, 25.7499] mm, expected [20.1717, 22.5558, 26.9777] mm. If this is the only error, sizes are right but features are in the wrong position: check hole spacing, pitch circle diameter and pattern dimensions.\nRe-check all dimensions, hole diameters, wall thicknesses, and coordinate offsets."
+        },
+        "llm_output": "```python\nimport cadquery as cq\n\n# 1. Base Plate\n# 90 mm (X) x 40 mm (Y) x 12 mm (Z). Centered on XY, bottom at Z=0.\nbase = cq.Workplane(\"XY\").box(90, 40, 12, centered=(True, True, False))\n\n# 2. Upright & Semicircular top combined into a single solid extrusion along Y\n# The upright goes from Z=12 to Z=45 (straight vertical sides, 40 mm wide X, 24 mm thick Y).\n# The top is a semicircle of radius 20 mm centered at Z=45, X=0, so it arches up to Z=65.\n# We can create the exact 2D cross-section profile on the XZ plane and extrude it symmetrically along Y (width = 24 mm).\nupright_profile = (\n    cq.Workplane(\"XZ\")\n    .moveTo(-20, 12)\n    .lineTo(20, 12)\n    .lineTo(20, 45)\n    .threePointArc((0, 65), (-20, 45))\n    .close()\n)\n\nupright = upright_profile.extrude(24, both=True)\n\n# Combine base and upright into a single solid\nbody = base.union(upright)\n\n# 3. Ribs\n# Two triangular ribs, one on each side of the upright, each 6 mm thick (Y) and centered along Y.\n# Each rib is a right triangle that extends 10 mm outward (X) along the top of the base (Z=12)\n# and 20 mm up (Z) the side of the upright (from Z=12 to Z=32).\nrib_right = (\n    cq.Workplane(\"XZ\")\n    .moveTo(20, 12)\n    .lineTo(30, 12)\n    .lineTo(20, 32)\n    .close()\n    .extrude(6, both=True)\n)\n\nrib_left = (\n    cq.Workplane(\"XZ\")\n    .moveTo(-20, 12)\n    .lineTo(-30, 12)\n    .lineTo(-20, 32)\n    .close()\n    .extrude(6, both=True)\n)\n\nbody = body.union(rib_right).union(rib_left)\n\n# 4. Subtractive Features\n# - 22 mm diameter through-bore running along Y on the bore axis (Z=45, X=0).\nbore = (\n    cq.Workplane(\"XZ\")\n    .center(0, 45)\n    .circle(11)  # 22 mm diameter -> radius 11\n    .extrude(100, both=True)\n)\n\n# - Two 9 mm diameter vertical through-holes in the base, 35 mm to either side of the center along X (X = ±35) and centered along Y (Y = 0).\nholes = (\n    cq.Workplane(\"XY\")\n    .pushPoints([(-35, 0), (35, 0)])\n    .circle(4.5)  # 9 mm diameter -> radius 4.5\n    .extrude(50, both=True)\n)\n\n# Perform cuts\nresult = body.cut(bore).cut(holes)\n\n# Export the final solid strictly to \"output.step\"\ncq.exporters.export(result, \"output.step\")\n```"
+      },
+      {
+        "turn": 3,
+        "eval": {
+          "l1_exec_pass": true,
+          "l2_geom_valid": true,
+          "l3_dim_pass": true,
+          "overall_pass": true,
+          "pred_bbox_sorted_mm": [
+            40.0,
+            65.0,
+            90.0
+          ],
+          "pred_volume_mm3": 80509.646,
+          "bbox_max_err_pct": 0.0,
+          "volume_err_pct": 0.0,
+          "pred_num_faces": 20,
+          "pred_com_offset_mm": [
+            0.0,
+            12.9823,
+            0.0
+          ],
+          "com_err_mm": 0.0,
+          "pred_gyration_radii_mm": [
+            20.1717,
+            22.5558,
+            26.9777
+          ],
+          "gyration_err_mm": 0.0,
+          "feedback": "PASS: All execution, geometry, and dimensional checks succeeded."
+        },
+        "llm_output": "```python\nimport cadquery as cq\n\n# 1. Base Plate\n# 90 mm (X) x 40 mm (Y) x 12 mm (Z). Centered on XY, bottom at Z=0.\nbase = cq.Workplane(\"XY\").box(90, 40, 12, centered=(True, True, False))\n\n# 2. Upright\n# 40 mm wide (X) and 24 mm thick (Y).\n# The upright profile on XZ plane: width = 40 (X: -20 to 20), thickness (Y) = 24 (extruded symmetrically).\n# Sides rise vertically to Z=45, top is a semicircle of radius 20 centered at (0, 45).\nupright_profile = (\n    cq.Workplane(\"XZ\")\n    .moveTo(-20, 12)\n    .lineTo(20, 12)\n    .lineTo(20, 45)\n    .threePointArc((0, 65), (-20, 45))\n    .close()\n)\n\n# Extrude symmetrically along Y by 24 mm total (12 mm each way)\nupright = upright_profile.extrude(12, both=True)\n\n# Combine base and upright\nbody = base.union(upright)\n\n# 3. Ribs\n# Two triangular ribs, one on each side of the upright, each 6 mm thick (Y) and centered along Y.\n# Each rib is a right triangle that extends 10 mm outward (X) along the top of the base (Z=12)\n# and 20 mm up (Z) the side of the upright (from Z=12 to Z=32).\n# Wait, the rib thickness is 6 mm (Y), and the upright thickness is 24 mm (Y: -12 to 12).\n# A rib \"centered along Y\" means its Y span is from -3 to 3. Since the upright spans -12 to 12,\n# the ribs should sit flat against the 24mm thick face of the upright, spanning from Y = -12 to -6 and Y = 6 to 12,\n# or are they centered on the Y=0 plane with a thickness of 6mm?\n# Prompt says: \"each 6 mm thick (Y) and centered along Y\". Since the upright is 24 mm thick and centered along Y,\n# a rib centered along Y would be inside the 24mm thickness, but the prompt says \"one on each side of the upright\".\n# Let's re-read carefully: \"two triangular ribs, one on each side of the upright, each 6 mm thick (Y) and centered along Y.\"\n# This phrasing usually means the *rib's own local center* is aligned with the Y=0 center plane, or it is attached to the side faces.\n# If it's centered along Y (Y spans -3 to 3), but the upright spans -12 to 12, a rib at Y=0 would be buried inside the upright!\n# Ah, \"centered along Y\" for the part/rib means its mid-plane is at Y=0, OR each rib is centered on its own placement.\n# But wait! If the bounding box had Y dimension = 48 instead of 40 in the previous run, it's because the ribs extended from X=20 to X=30 (10mm outward),\n# and their Y extrusion was `both=True` for 6mm, meaning Y went from -6 to 6.\n# If the base Y is 40 (from -20 to 20), and ribs extend out by 6mm in Y, the total Y width became 48!\n# That explains why the bounding box Y was 48 instead of 40! The ribs must NOT exceed the 40 mm base width in Y.\n# The base Y is 40 mm (-20 to 20). The upright Y is 24 mm (-12 to 12).\n# If the ribs are on the sides of the upright (which are at Y = ±12), and their thickness is 6 mm along Y,\n# then they should lie flush against the Y faces of the upright, or span within the 40mm base Y-width.\n# Specifically, if the base Y is 40 (-20 to 20), and the ribs are 6 mm thick, they should be flush with the 40mm edge (from Y = -20 to -14 or Y = 14 to 20)\n# OR flush with the upright faces (from Y = -12 to -18 and Y = 6 to 12).\n# Let's check: \"each 6 mm thick (Y) and centered along Y\" -> Wait, does it mean centered along the Y-axis of the part (Y=0)?\n# If a rib is 6 mm thick and centered at Y=0, its Y range is [-3, 3]. But the upright is 24 mm thick (-12 to 12). A rib at [-3, 3] is inside the upright.\n# That's impossible unless the rib is attached to the *front/back* faces (Y = ±12). But the prompt says \"one on each side of the upright\" (which means +X and -X sides, because the bore is along Y, so the sides of the upright are at X = +20 and X = -20).\n# Yes! The upright has two main sides along X: X = -20 and X = +20.\n# The ribs are on the +X and -X sides of the upright.\n# Therefore, the ribs are in the XZ plane, and their thickness is along Y.\n# If the upright is 24 mm thick in Y, and the ribs are attached to its X-faces, what is their Y-position/thickness?\n# \"each 6 mm thick (Y) and centered along Y\" means the center of the rib's thickness is at Y = 0!\n# If the center of the rib's thickness is at Y = 0 and its thickness is 6 mm, it spans from Y = -3 to Y = 3.\n# But wait, if it spans from Y = -3 to Y = 3, and the upright spans from Y = -12 to Y = 12, the rib is completely inside the 24mm thickness of the upright!\n# Wait, if it's inside the upright, it's hidden inside the solid. But the prompt says \"one on each side of the upright\". This is a common phrasing where the rib is centered on the mid-plane of the assembly (Y=0), meaning its symmetry plane is Y=0.\n# But why did the bounding box Y become 48? Because in the previous code, `.extrude(6, both=True)` extruded 6 mm in *both* directions, making the total thickness 12 mm (from -6 to 6)!\n# Ah! `both=True` in CadQuery extrudes by the given distance in *both* directions (i.e., total length = 2 * distance). So `extrude(6, both=True)` creates a 12 mm thick extrusion from -6 to 6!\n# To get a 6 mm thick rib centered at Y=0, we should extrude 3 mm in both directions (`extrude(3, both=True)`), so the total thickness is 6 mm (from -3 to 3)!\n# Wait, if total thickness is 6 mm (from -3 to 3), and the base/upright Y is 40/24, then the rib does NOT exceed Y = ±3, so the total Y bounding box remains 40 mm!\n# Let's verify: Base Y is 40 (from -20 to 20). If the rib spans Y from -3 to 3, it is fully contained within the 40mm width of the base!\n# That explains the Y bounding box mismatch (48 vs 40). `both=True` doubled the 6 mm thickness to 12 mm.\n\nrib_right = (\n    cq.Workplane(\"XZ\")\n    .moveTo(20, 12)\n    .lineTo(30, 12)\n    .lineTo(20, 32)\n    .close()\n    .extrude(3, both=True)  # Total thickness = 6 mm (from -3 to 3)\n)\n\nrib_left = (\n    cq.Workplane(\"XZ\")\n    .moveTo(-20, 12)\n    .lineTo(-30, 12)\n    .lineTo(-20, 32)\n    .close()\n    .extrude(3, both=True)  # Total thickness = 6 mm (from -3 to 3)\n)\n\nbody = body.union(rib_right).union(rib_left)\n\n# 4. Subtractive Features\n# - 22 mm diameter through-bore running along Y on the bore axis (Z=45, X=0).\nbore = (\n    cq.Workplane(\"XZ\")\n    .center(0, 45)\n    .circle(11)  # 22 mm diameter -> radius 11\n    .extrude(100, both=True)\n)\n\n# - Two 9 mm diameter vertical through-holes in the base, 35 mm to either side of the center along X (X = ±35) and centered along Y (Y = 0).\nholes = (\n    cq.Workplane(\"XY\")\n    .pushPoints([(-35, 0), (35, 0)])\n    .circle(4.5)  # 9 mm diameter -> radius 4.5\n    .extrude(50, both=True)\n)\n\n# Perform cuts\nresult = body.cut(bore).cut(holes)\n\n# Export the final solid strictly to \"output.step\"\ncq.exporters.export(result, \"output.step\")\n```"
+      }
+    ]
+  }
+]

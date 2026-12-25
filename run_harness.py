@@ -4,6 +4,7 @@ import json
 import os
 import sys
 from concurrent.futures import ProcessPoolExecutor, as_completed
+from dataclasses import dataclass
 from pathlib import Path
 
 from dotenv import load_dotenv
@@ -37,10 +38,18 @@ def retry_prompt(diagnostics: str, feedback: bool) -> str:
     )
 
 
-def run_once(client, step_prefix: str = "", label: str = "", feedback: bool = True) -> list[dict]:
-    """完整跑一遍所有题目，返回每题的记录。"""
-    system_prompt = Path("skill_prompt.md").read_text(encoding="utf-8")
+@dataclass(frozen=True)
+class RunConfig:
+    feedback: bool = True
+    prompt_file: str = "skill_prompt.md"
+    split: str = "all"
+
+
+def run_once(client, step_prefix: str = "", label: str = "", cfg: RunConfig = RunConfig()) -> list[dict]:
+    """完整跑一遍选定的题目，返回每题的记录。"""
+    system_prompt = Path(cfg.prompt_file).read_text(encoding="utf-8")
     tasks = json.loads(Path("tasks.json").read_text(encoding="utf-8"))
+    tasks = [t for t in tasks if cfg.split in ("all", t["split"])]
     records = []
 
     for task in tasks:
@@ -89,7 +98,7 @@ def run_once(client, step_prefix: str = "", label: str = "", feedback: bool = Tr
                 break
 
             # 失败：把确定性诊断反馈作为下一轮输入，触发自修复
-            current_prompt = retry_prompt(eval_res["feedback"], feedback)
+            current_prompt = retry_prompt(eval_res["feedback"], cfg.feedback)
 
         records.append(record)
 
@@ -100,14 +109,14 @@ def write_json(path: Path, data) -> None:
     path.write_text(json.dumps(data, indent=2, ensure_ascii=False), encoding="utf-8")
 
 
-def run_and_save(tag: str, i: int, feedback: bool) -> list[dict]:
+def run_and_save(tag: str, i: int, cfg: RunConfig) -> list[dict]:
     """重复运行中的一次。跑完立即写盘，其他运行出错也不会丢失结果。"""
-    records = run_once(make_client(), f"{tag}_run{i}_", f"[run {i}] ", feedback)
+    records = run_once(make_client(), f"{tag}_run{i}_", f"[run {i}] ", cfg)
     write_json(Path(f"results/eval_report_{tag}_run{i}.json"), records)
     return records
 
 
-def summarize(runs: dict[int, list[dict]], requested: int, feedback: bool = True) -> dict:
+def summarize(runs: dict[int, list[dict]], requested: int, cfg: RunConfig = RunConfig()) -> dict:
     """汇总多次运行：每次的通过数、平均值与范围，以及每道题的通过次数。"""
     p1 = [sum(r["pass_at_1"] for r in runs[i]) for i in sorted(runs)]
     pk = [sum(r["pass_at_k"] for r in runs[i]) for i in sorted(runs)]
@@ -131,9 +140,11 @@ def summarize(runs: dict[int, list[dict]], requested: int, feedback: bool = True
     return {
         "model": MODEL_NAME,
         "max_turns": MAX_TURNS,
-        "diagnostic_feedback": feedback,
+        "diagnostic_feedback": cfg.feedback,
+        "split": cfg.split,
+        "prompt_file": cfg.prompt_file,
         # 用来确认两组结果用的是不是同一份 prompt / 题目
-        "skill_prompt_sha256": hashlib.sha256(Path("skill_prompt.md").read_text(encoding="utf-8").encode()).hexdigest(),
+        "skill_prompt_sha256": hashlib.sha256(Path(cfg.prompt_file).read_text(encoding="utf-8").encode()).hexdigest(),
         "tasks_sha256": hashlib.sha256(Path("tasks.json").read_text(encoding="utf-8").encode()).hexdigest(),
         "runs_requested": requested,
         "runs_completed": sorted(runs),
@@ -161,10 +172,10 @@ def print_summary(s: dict) -> None:
     print("=" * 60)
 
 
-def run_repeats(tag: str, repeats: int, feedback: bool = True) -> None:
+def run_repeats(tag: str, repeats: int, cfg: RunConfig) -> None:
     runs, errors = {}, {}
     with ProcessPoolExecutor(max_workers=min(repeats, MAX_PARALLEL_RUNS)) as pool:
-        futures = {pool.submit(run_and_save, tag, i, feedback): i for i in range(1, repeats + 1)}
+        futures = {pool.submit(run_and_save, tag, i, cfg): i for i in range(1, repeats + 1)}
         for fut in as_completed(futures):
             i = futures[fut]
             try:
@@ -174,7 +185,7 @@ def run_repeats(tag: str, repeats: int, feedback: bool = True) -> None:
                 print(f"[run {i}] ABORTED: {errors[i]}", flush=True)
 
     if runs:
-        summary = summarize(runs, repeats, feedback)
+        summary = summarize(runs, repeats, cfg)
         path = Path(f"results/eval_report_{tag}_summary.json")
         write_json(path, summary)
         print_summary(summary)
@@ -188,21 +199,26 @@ def main() -> None:
     parser.add_argument("--repeats", type=int, default=1, help="independent runs of the whole benchmark")
     parser.add_argument("--no-feedback", action="store_true",
                         help="control: retry without telling the model what went wrong")
+    parser.add_argument("--prompt-file", default="skill_prompt.md", help="system prompt to use")
+    parser.add_argument("--split", choices=["all", "dev", "heldout"], default="all",
+                        help="dev: tasks used to write the prompt; heldout: tasks it has never been tuned on")
     parser.add_argument("--tag", help="name for the result files (default: 'repeat' or 'no_feedback')")
     args = parser.parse_args()
     if args.repeats < 1:
         parser.error("--repeats must be at least 1")
+
+    cfg = RunConfig(not args.no_feedback, args.prompt_file, args.split)
 
     os.makedirs("results", exist_ok=True)
     print(f"=== CAD Eval Harness | Model: {MODEL_NAME} | Max Turns: {MAX_TURNS} | Repeats: {args.repeats} ===\n")
 
     if args.repeats > 1 or args.tag or args.no_feedback:
         tag = args.tag or ("no_feedback" if args.no_feedback else "repeat")
-        run_repeats(tag, args.repeats, feedback=not args.no_feedback)
+        run_repeats(tag, args.repeats, cfg)
     else:
-        records = run_once(make_client())
+        records = run_once(make_client(), cfg=cfg)
         write_json(Path("results/eval_report.json"), records)
-        print_summary(summarize({1: records}, 1))
+        print_summary(summarize({1: records}, 1, cfg))
         print("Detailed logs saved to: results/eval_report.json")
 
 

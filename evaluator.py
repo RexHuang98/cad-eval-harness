@@ -10,6 +10,7 @@ from itertools import permutations
 from pathlib import Path
 import cadquery as cq
 import numpy as np
+from OCP.BRepAdaptor import BRepAdaptor_Surface
 
 
 def extract_python_code(llm_output: str) -> str:
@@ -19,6 +20,30 @@ def extract_python_code(llm_output: str) -> str:
     if matches:
         return matches[0].strip()
     return llm_output.strip()
+
+
+def count_faces(solid) -> int:
+    """
+    数面，相邻、同轴、同半径的圆柱面只算一个。
+    用 extrude(..., both=True) 的刀具切孔时，孔壁会断成两个面，而 clean() 合并不了完整的圆柱面；
+    不处理的话，几何完全正确的零件会因为建模方式不同而被误判。
+    """
+    faces = solid.Faces()
+    cylinders = [
+        (BRepAdaptor_Surface(f.wrapped).Cylinder(), f.Edges())
+        for f in faces if f.geomType() == "CYLINDER"
+    ]
+    group = list(range(len(cylinders)))
+    for i, (a, edges_a) in enumerate(cylinders):
+        for j, (b, edges_b) in enumerate(cylinders[:i]):
+            # IsCoaxial 要求方向也一致，而 both=True 切出的两半方向相反，所以正反都要比
+            same_surface = abs(a.Radius() - b.Radius()) < 1e-6 and any(
+                a.Axis().IsCoaxial(axis, 1e-6, 1e-6) for axis in (b.Axis(), b.Axis().Reversed())
+            )
+            if same_surface and any(e.isSame(f) for e in edges_a for f in edges_b):
+                old, new = group[i], group[j]
+                group = [new if g == old else g for g in group]
+    return len(faces) - len(cylinders) + len(set(group))
 
 
 def measure_solid(solid) -> dict:
@@ -43,7 +68,7 @@ def measure_solid(solid) -> dict:
     return {
         "bbox_sorted_mm": [a[0] for a in axes],
         "volume_mm3": round(volume, 3),
-        "num_faces": len(solid.Faces()),
+        "num_faces": count_faces(solid),
         "com_offset_mm": [a[1] for a in axes],
         "gyration_radii_mm": [round(float(m / volume) ** 0.5, 4) for m in moments],
     }
@@ -308,6 +333,47 @@ r = cq.Workplane("XY").circle(40).extrude(8).union(cq.Workplane("XY").circle(20)
 r = r.cut(cq.Workplane("XY").circle(10).extrude(24))
 result = r.cut(cq.Workplane("XY").polarArray(25, 0, 360, 4).circle(3).extrude(8))
 """, False, "Mass distribution mismatch"),
+    # held-out 题：用与参考模型不同的建模方式，确认标准答案和题面一致
+    ("motor plate via cboreHole", "medium_03_motor_plate", """
+r = cq.Workplane("XY").box(100, 70, 10).faces(">Z").workplane().hole(30)
+r = r.faces(">Z").workplane(origin=(0, 0)).rect(44, 44, forConstruction=True).vertices().cboreHole(5.5, 10, 5)
+for x in (-40, 40):
+    slot = cq.Workplane("XY").box(8, 22, 20).translate((x, 0, 0))
+    for y in (-11, 11):
+        slot = slot.union(cq.Workplane("XY", origin=(x, y, -10)).circle(4).extrude(20))
+    r = r.cut(slot)
+result = r
+""", True, "PASS"),
+    ("slot length measured between centers", "medium_03_motor_plate", """
+r = cq.Workplane("XY").box(100, 70, 10).faces(">Z").workplane().hole(30)
+r = r.faces(">Z").workplane(origin=(0, 0)).rect(44, 44, forConstruction=True).vertices().cboreHole(5.5, 10, 5)
+result = r.cut(cq.Workplane("XY", origin=(0, 0, -5)).pushPoints([(-40, 0), (40, 0)]).slot2D(38, 8, 90).extrude(10))
+""", False, "Volume mismatch"),
+    ("pillow block from boxes and cylinder", "hard_03_pillow_block", """
+r = cq.Workplane("XY").box(90, 40, 12, centered=(True, True, False))
+r = r.union(cq.Workplane("XY", origin=(0, 0, 12)).box(40, 24, 33, centered=(True, True, False)))
+r = r.union(cq.Workplane("XZ", origin=(0, 12, 45)).circle(20).extrude(24))
+for s in (-1, 1):
+    r = r.union(cq.Workplane("XZ", origin=(0, 3, 0)).polyline([(s * 20, 12), (s * 30, 12), (s * 20, 32)]).close().extrude(6))
+    r = r.cut(cq.Workplane("XY", origin=(s * 35, 0, -1)).circle(4.5).extrude(20))
+result = r.cut(cq.Workplane("XZ", origin=(0, 50, 45)).circle(11).extrude(100))
+""", True, "PASS"),
+    # 孔壁被 both=True 断成两个面，几何正确：必须通过
+    ("holes cut with both=True", "hard_01_u_clevis", """
+r = cq.Workplane("XY").box(50, 30, 10, centered=(True, True, False))
+for x in (-21, 21):
+    r = r.union(cq.Workplane("XY").box(8, 30, 40, centered=(True, True, False)).translate((x, 0, 0)))
+r = r.cut(cq.Workplane("YZ", origin=(21, 0, 28)).circle(5).extrude(60, both=True))
+result = r.cut(cq.Workplane("XY", origin=(0, 0, 5)).circle(3).extrude(30, both=True))
+""", True, "PASS"),
+    ("pillow block without ribs", "hard_03_pillow_block", """
+r = cq.Workplane("XY").box(90, 40, 12, centered=(True, True, False))
+r = r.union(cq.Workplane("XY", origin=(0, 0, 12)).box(40, 24, 33, centered=(True, True, False)))
+r = r.union(cq.Workplane("XZ", origin=(0, 12, 45)).circle(20).extrude(24))
+for s in (-1, 1):
+    r = r.cut(cq.Workplane("XY", origin=(s * 35, 0, -1)).circle(4.5).extrude(20))
+result = r.cut(cq.Workplane("XZ", origin=(0, 50, 45)).circle(11).extrude(100))
+""", False, "Face count mismatch"),
 ]
 
 

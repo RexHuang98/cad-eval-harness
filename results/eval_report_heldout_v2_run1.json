@@ -1,0 +1,148 @@
+[
+  {
+    "task_id": "medium_03_motor_plate",
+    "difficulty": "Medium",
+    "pass_at_1": true,
+    "pass_at_k": true,
+    "turns_used": 1,
+    "history": [
+      {
+        "turn": 1,
+        "eval": {
+          "l1_exec_pass": true,
+          "l2_geom_valid": true,
+          "l3_dim_pass": true,
+          "overall_pass": true,
+          "pred_bbox_sorted_mm": [
+            10.0,
+            70.0,
+            100.0
+          ],
+          "pred_volume_mm3": 56360.145,
+          "bbox_max_err_pct": 0.0,
+          "volume_err_pct": 0.0,
+          "pred_num_faces": 27,
+          "pred_com_offset_mm": [
+            0.0486,
+            0.0,
+            0.0
+          ],
+          "com_err_mm": 0.0,
+          "pred_gyration_radii_mm": [
+            22.0285,
+            29.8271,
+            36.8544
+          ],
+          "gyration_err_mm": 0.0,
+          "feedback": "PASS: All execution, geometry, and dimensional checks succeeded."
+        },
+        "llm_output": "```python\nimport cadquery as cq\n\n# Create the main plate: 100 mm (X) x 70 mm (Y) x 10 mm (Z)\n# Bottom at Z=0, centered in X and Y\nplate = cq.Workplane(\"XY\", origin=(0, 0, 0)).box(100, 70, 10, centered=(True, True, False))\n\n# 1. Central pilot through-bore: diameter 30 mm (radius 15 mm)\nplate = plate.cut(\n    cq.Workplane(\"XY\", origin=(0, 0, -200))\n    .circle(15)\n    .extrude(400)\n)\n\n# 2. Four counterbored screw holes in a centered 44 mm x 44 mm square pattern\n# Square pattern: X = +/- 22 mm, Y = +/- 22 mm\n# Through-hole diameter = 5.5 mm (radius = 2.75 mm)\n# Counterbore diameter = 10 mm (radius = 5 mm), depth = 5 mm from top face (Z = 10)\ncb_positions = [\n    (22, 22),\n    (22, -22),\n    (-22, 22),\n    (-22, -22)\n]\n\nfor x, y in cb_positions:\n    # Through-hole (full height cut)\n    plate = plate.cut(\n        cq.Workplane(\"XY\", origin=(x, y, -200))\n        .circle(2.75)\n        .extrude(400)\n    )\n    # Counterbore (from top Z=10 downwards by 5 mm)\n    plate = plate.cut(\n        cq.Workplane(\"XY\", origin=(x, y, 10))\n        .circle(5)\n        .extrude(-5)\n    )\n\n# 3. Two through-slots with semicircular ends\n# Centered 40 mm to either side of the plate center along X (X = -40 and X = 40), centered along Y (Y = 0)\n# Slot runs along Y, overall length = 30 mm, width = 8 mm (radius = 4 mm)\n# A slot of overall length 30 mm and width 8 mm running along Y consists of two semicircles\n# of radius 4 mm centered at Y = +7 and Y = -7 (distance between centers = 30 - 2*4 = 22 mm).\nslot_centers = [-40, 40]\n\nfor sx in slot_centers:\n    # Create the slot profile using a rect + two circles, or by union of a rect and semicircles.\n    # Alternatively, draw on XY plane at origin=(sx, 0, -200), extrude 400.\n    # A 30x8 slot along Y: rect is width 8 (X) and length 22 (Y), plus circles of radius 4 at (0, 11) and (0, -11).\n    # Let's build the slot sketch on the XY plane:\n    slot_wire = (\n        cq.Workplane(\"XY\")\n        .center(sx, 0)\n        .rect(8, 22)\n    )\n    # Actually, CadQuery can union a rect and circles, or we can just cut using a compound shape or extrude.\n    # Let's make a precise slot cutter:\n    slot_cutter = (\n        cq.Workplane(\"XY\", origin=(sx, 0, -200))\n        .rect(8, 22)\n        .extrude(400)\n    )\n    plate = plate.cut(slot_cutter)\n\n    # Cut the rounded ends (circles at Y = +11 and Y = -11 relative to sx)\n    for sy in [-11, 11]:\n        end_cutter = (\n            cq.Workplane(\"XY\", origin=(sx, sy, -200))\n            .circle(4)\n            .extrude(400)\n        )\n        plate = plate.cut(end_cutter)\n\n# Export the final solid strictly to \"output.step\"\ncq.exporters.export(plate, \"output.step\")\n```"
+      }
+    ]
+  },
+  {
+    "task_id": "hard_03_pillow_block",
+    "difficulty": "Hard",
+    "pass_at_1": false,
+    "pass_at_k": false,
+    "turns_used": 3,
+    "history": [
+      {
+        "turn": 1,
+        "eval": {
+          "l1_exec_pass": true,
+          "l2_geom_valid": true,
+          "l3_dim_pass": false,
+          "overall_pass": false,
+          "pred_bbox_sorted_mm": [
+            56.0,
+            65.0,
+            90.0
+          ],
+          "pred_volume_mm3": 82513.541,
+          "bbox_max_err_pct": 40.0,
+          "volume_err_pct": 2.49,
+          "pred_num_faces": 25,
+          "pred_com_offset_mm": [
+            3.8033,
+            15.4136,
+            0.0
+          ],
+          "com_err_mm": null,
+          "pred_gyration_radii_mm": [
+            21.2086,
+            22.0565,
+            27.4331
+          ],
+          "gyration_err_mm": 1.0369,
+          "feedback": "Dimensional Check Failed:\n- Bounding box mismatch: got sorted dimensions [56.0, 65.0, 90.0] mm, expected [40.0, 65.0, 90.0] mm (max error 40.0% > 1%).\n- Volume mismatch: got 82513.5 mm^3, expected 80509.6 mm^3 (error 2.49% > 0.5%).\n- Face count mismatch: got 25 faces, expected 20. Extra faces usually mean unrequested fillets/chamfers, holes that do not go all the way through, or cuts that hit the wrong place; missing faces mean a feature was never created.\n- Mass distribution mismatch: got radii of gyration [21.2086, 22.0565, 27.4331] mm, expected [20.1717, 22.5558, 26.9777] mm. If this is the only error, sizes are right but features are in the wrong position: check hole spacing, pitch circle diameter and pattern dimensions.\nRe-check all dimensions, hole diameters, wall thicknesses, and coordinate offsets."
+        },
+        "llm_output": "```python\nimport cadquery as cq\n\n# 1. Base: 90 mm (X) x 40 mm (Y) x 12 mm (Z), centered in X, Y, starting at Z=0\nbase = cq.Workplane(\"XY\", origin=(0, 0, 0)).box(90, 40, 12, centered=(True, True, False))\n\n# 2. Upright: 40 mm wide (X) and 24 mm thick (Y)\n# Total height is 65 mm. Base is 12 mm thick, so upright height above base is 65 - 12 = 53 mm.\n# The upright goes from Z=12 to Z=65. \n# We can build it as a box of 40 (X) x 24 (Y) x 53 (Z) centered in X and Y, starting at Z=12.\nupright_box = cq.Workplane(\"XY\", origin=(0, 0, 12)).box(40, 24, 53, centered=(True, True, False))\n\n# The top is a semicircle of radius 20 mm centered on the bore axis.\n# The bore axis is at Z = 45 mm above the bottom of the base.\n# Since the upright box height is 53 mm (from Z=12 to Z=65), the top of the box is at Z=65.\n# The semicircle has a radius of 20 mm, centered at Z=45 (which is 33 mm above the base top Z=12).\n# Wait, let's carefully check the geometry:\n# Bore axis is at Z = 45 mm. Upright top is a semicircle of radius 20 mm centered on the bore axis.\n# This means the top of the semicircle is at Z = 45 + 20 = 65 mm.\n# The bottom of the semicircle starts at the center of the arc, Z = 45 mm.\n# But the upright box goes up to Z = 65. If the upright box goes up to Z = 65, and the semicircle of radius 20 is on top of it, \n# let's re-read: \"Its two sides rise vertically to the bore axis, which is 45 mm above the bottom of the base, and its top is a semicircle of radius 20 mm centered on the bore axis (total part height 65 mm).\"\n# If the sides rise vertically to the bore axis (Z=45), and the top is a semicircle of radius 20 centered at Z=45, \n# then the upright box height should be from Z=12 to Z=45 (height = 33 mm), and the semicircle goes from Z=45 to Z=65.\n# Let's verify total height: base (12) + upright rectangular part (33) = 45, plus semicircle radius (20) = 65 mm total height. Perfect!\n\n# Let's rebuild the upright properly:\n# Rectangular part from Z=12 to Z=45 (height = 33):\nupright_rect = cq.Workplane(\"XY\", origin=(0, 0, 12)).box(40, 24, 33, centered=(True, True, False))\n\n# Semicircle on top, extruded along Y by 24 mm, centered in Y.\n# We can create it on the XZ plane, centered at X=0, Z=45.\n# A profile on XZ plane: rectangle from X = -20 to 20, Z = 12 to 45 (or we already have upright_rect), plus a semicircle of radius 20 at the top.\n# Or simpler: union upright_rect with a cylinder/semi-cylinder, or just extrude the full upright profile on the YZ or XZ plane.\n# Let's make the upright profile on the XZ plane:\n# Width = 40 (from X = -20 to 20).\n# Bottom at Z = 12.\n# Straight sides up to Z = 45.\n# Semicircle of radius 20 centered at (0, 45).\nupright = (\n    cq.Workplane(\"XZ\", origin=(0, 0, 0))\n    .workplane(offset=0) # wait, let's use the XZ plane directly with a custom profile or standard shapes\n)\n\n# Let's construct the upright via XZ plane extrusion:\n# XZ plane: origin at global (0,0,0). Y is normal (thickness 24 mm, symmetric: -12 to 12).\nupright_profile = (\n    cq.Workplane(\"XZ\")\n    .lineTo(20, 12)\n    .lineTo(20, 45)\n    .radiusArc((0, 65), 20)\n    .radiusArc((-20, 45), 20)\n    .lineTo(-20, 12)\n    .close()\n)\nupright_extruded = upright_profile.extrude(24, both=True) # extrudes along Y symmetrically if we use standard extrusion? \n# Wait, .extrude() extrudes along the normal (+Y for XZ plane). To make it symmetric (-12 to 12), we can use both=True or offset the workplane.\n# Let's use Workplane(\"XZ\", origin=(0, -12, 0)).extrude(24)\nupright = cq.Workplane(\"XZ\", origin=(0, -12, 0)).lineTo(20, 12).lineTo(20, 45).radiusArc((0, 65), 20).radiusArc((-20, 45), 20).lineTo(-20, 12).close().extrude(24)\n\n# Combine base and upright\npart = base.union(upright)\n\n# 3. Add a 22 mm diameter through-bore running along Y on the bore axis, centered along X.\n# Bore axis is at X=0, Z=45. Runs along Y (through the 24 mm thick upright, plus extra to cut cleanly).\nbore = cq.Workplane(\"YZ\", origin=(0, 0, 45)).circle(11).extrude(100, both=True)\npart = part.cut(bore)\n\n# 4. Add two 9 mm diameter vertical through-holes in the base, 35 mm to either side of the center along X and centered along Y.\n# Base is 12 mm thick (Z=0 to 12).\nhole_left = cq.Workplane(\"XY\", origin=(-35, 0, -50)).circle(4.5).extrude(100)\nhole_right = cq.Workplane(\"XY\", origin=(35, 0, -50)).circle(4.5).extrude(100)\npart = part.cut(hole_left).cut(hole_right)\n\n# 5. Add two triangular ribs, one on each side of the upright, each 6 mm thick (Y) and centered along Y.\n# Each rib is a right triangle that extends 10 mm outward (X) along the top of the base and 20 mm up (Z) the side of the upright.\n# Upright side is at X = -20 (left) and X = 20 (right).\n# Left rib:\n# Extends from X = -20 outward to X = -30 along the top of the base (Z = 12).\n# Extends 20 mm up the side of the upright: from Z = 12 to Z = 12 + 20 = 32.\n# Thickness is 6 mm (Y from -3 to 3, since centered along Y).\n# Let's build the left rib profile on the XZ plane, centered in Y (-3 to 3):\nleft_rib = (\n    cq.Workplane(\"XZ\", origin=(0, -3, 0))\n    .polyline([(-20, 12), (-30, 12), (-20, 32)])\n    .close()\n    .extrude(6)\n)\n\n# Right rib:\n# Extends from X = 20 outward to X = 30 along the top of the base (Z = 12).\n# Extends 20 mm up the side of the upright: from Z = 12 to Z = 32.\nright_rib = (\n    cq.Workplane(\"XZ\", origin=(0, -3, 0))\n    .polyline([(20, 12), (30, 12), (20, 32)])\n    .close()\n    .extrude(6)\n)\n\npart = part.union(left_rib).union(right_rib)\n\n# Export the final solid strictly to \"output.step\"\ncq.exporters.export(part, \"output.step\")\n```"
+      },
+      {
+        "turn": 2,
+        "eval": {
+          "l1_exec_pass": true,
+          "l2_geom_valid": true,
+          "l3_dim_pass": false,
+          "overall_pass": false,
+          "pred_bbox_sorted_mm": [
+            56.0,
+            65.0,
+            90.0
+          ],
+          "pred_volume_mm3": 82513.541,
+          "bbox_max_err_pct": 40.0,
+          "volume_err_pct": 2.49,
+          "pred_num_faces": 25,
+          "pred_com_offset_mm": [
+            3.8033,
+            15.4136,
+            0.0
+          ],
+          "com_err_mm": null,
+          "pred_gyration_radii_mm": [
+            21.2086,
+            22.0565,
+            27.4331
+          ],
+          "gyration_err_mm": 1.0369,
+          "feedback": "Dimensional Check Failed:\n- Bounding box mismatch: got sorted dimensions [56.0, 65.0, 90.0] mm, expected [40.0, 65.0, 90.0] mm (max error 40.0% > 1%).\n- Volume mismatch: got 82513.5 mm^3, expected 80509.6 mm^3 (error 2.49% > 0.5%).\n- Face count mismatch: got 25 faces, expected 20. Extra faces usually mean unrequested fillets/chamfers, holes that do not go all the way through, or cuts that hit the wrong place; missing faces mean a feature was never created.\n- Mass distribution mismatch: got radii of gyration [21.2086, 22.0565, 27.4331] mm, expected [20.1717, 22.5558, 26.9777] mm. If this is the only error, sizes are right but features are in the wrong position: check hole spacing, pitch circle diameter and pattern dimensions.\nRe-check all dimensions, hole diameters, wall thicknesses, and coordinate offsets."
+        },
+        "llm_output": "```python\nimport cadquery as cq\n\n# 1. Base: 90 mm (X) x 40 mm (Y) x 12 mm (Z), centered in X, Y, starting at Z=0\nbase = cq.Workplane(\"XY\", origin=(0, 0, 0)).box(90, 40, 12, centered=(True, True, False))\n\n# 2. Upright: 40 mm wide (X) and 24 mm thick (Y)\n# Total height is 65 mm. Bore axis at Z = 45. Top is semicircle of radius 20 centered at Z = 45.\n# The upright profile on XZ plane:\n# Width = 40 (from X = -20 to 20).\n# Bottom at Z = 12.\n# Straight sides up to Z = 45.\n# Semicircle of radius 20 centered at (0, 45).\nupright = (\n    cq.Workplane(\"XZ\", origin=(0, -12, 0))\n    .lineTo(20, 12)\n    .lineTo(20, 45)\n    .radiusArc((0, 65), 20)\n    .radiusArc((-20, 45), 20)\n    .lineTo(-20, 12)\n    .close()\n    .extrude(24)\n)\n\n# Combine base and upright\npart = base.union(upright)\n\n# 3. Add a 22 mm diameter through-bore running along Y on the bore axis, centered along X.\n# Bore axis is at X=0, Z=45. Runs along Y (through the 24 mm thick upright).\nbore = cq.Workplane(\"YZ\", origin=(0, 0, 45)).circle(11).extrude(100, both=True)\npart = part.cut(bore)\n\n# 4. Add two 9 mm diameter vertical through-holes in the base, 35 mm to either side of the center along X and centered along Y.\nhole_left = cq.Workplane(\"XY\", origin=(-35, 0, -50)).circle(4.5).extrude(100)\nhole_right = cq.Workplane(\"XY\", origin=(35, 0, -50)).circle(4.5).extrude(100)\npart = part.cut(hole_left).cut(hole_right)\n\n# 5. Add two triangular ribs, one on each side of the upright, each 6 mm thick (Y) and centered along Y.\n# Each rib is a right triangle that extends 10 mm outward (X) along the top of the base and 20 mm up (Z) the side of the upright.\n# Left rib: from X = -20 outward to X = -30 along Z = 12, up to Z = 32 at X = -20.\n# Right rib: from X = 20 outward to X = 30 along Z = 12, up to Z = 32 at X = 20.\n# Thickness is 6 mm (Y from -3 to 3).\nleft_rib = (\n    cq.Workplane(\"XZ\", origin=(0, -3, 0))\n    .polyline([(-20, 12), (-30, 12), (-20, 32)])\n    .close()\n    .extrude(6)\n)\n\nright_rib = (\n    cq.Workplane(\"XZ\", origin=(0, -3, 0))\n    .polyline([(20, 12), (30, 12), (20, 32)])\n    .close()\n    .extrude(6)\n)\n\npart = part.union(left_rib).union(right_rib)\n\n# Export the final solid strictly to \"output.step\"\ncq.exporters.export(part, \"output.step\")\n```"
+      },
+      {
+        "turn": 3,
+        "eval": {
+          "l1_exec_pass": true,
+          "l2_geom_valid": true,
+          "l3_dim_pass": false,
+          "overall_pass": false,
+          "pred_bbox_sorted_mm": [
+            56.0,
+            65.0,
+            90.0
+          ],
+          "pred_volume_mm3": 82513.541,
+          "bbox_max_err_pct": 40.0,
+          "volume_err_pct": 2.49,
+          "pred_num_faces": 25,
+          "pred_com_offset_mm": [
+            3.8033,
+            15.4136,
+            0.0
+          ],
+          "com_err_mm": null,
+          "pred_gyration_radii_mm": [
+            21.2086,
+            22.0565,
+            27.4331
+          ],
+          "gyration_err_mm": 1.0369,
+          "feedback": "Dimensional Check Failed:\n- Bounding box mismatch: got sorted dimensions [56.0, 65.0, 90.0] mm, expected [40.0, 65.0, 90.0] mm (max error 40.0% > 1%).\n- Volume mismatch: got 82513.5 mm^3, expected 80509.6 mm^3 (error 2.49% > 0.5%).\n- Face count mismatch: got 25 faces, expected 20. Extra faces usually mean unrequested fillets/chamfers, holes that do not go all the way through, or cuts that hit the wrong place; missing faces mean a feature was never created.\n- Mass distribution mismatch: got radii of gyration [21.2086, 22.0565, 27.4331] mm, expected [20.1717, 22.5558, 26.9777] mm. If this is the only error, sizes are right but features are in the wrong position: check hole spacing, pitch circle diameter and pattern dimensions.\nRe-check all dimensions, hole diameters, wall thicknesses, and coordinate offsets."
+        },
+        "llm_output": "```python\nimport cadquery as cq\n\n# 1. Base: 90 mm (X) x 40 mm (Y) x 12 mm (Z), centered in X, Y, starting at Z=0\nbase = cq.Workplane(\"XY\", origin=(0, 0, 0)).box(90, 40, 12, centered=(True, True, False))\n\n# 2. Upright: 40 mm wide (X) and 24 mm thick (Y)\n# Total height 65 mm. Bore axis at Z = 45. Top is a semicircle of radius 20 centered at Z = 45.\n# Width is 40 mm (X from -20 to 20). Thickness is 24 mm (Y from -12 to 12).\n# Let's verify the bounding box of the whole part:\n# X: base is 90 (-45 to 45), ribs extend to ±30, so max X span is 90. Wait! The bounding box expected is [40.0, 65.0, 90.0] sorted dimensions!\n# Let's check the sorted dimensions: Y=40, Z=65, X=90.\n# In my previous script, the bounding box was sorted as [56.0, 65.0, 90.0] - why is there a 56 dimension?\n# Ah! Look at the ribs: \"each rib extends 10 mm outward (X) along the top of the base\".\n# Upright is from X = -20 to 20. Rib extends 10 mm outward, so from X = -20 to -30, and X = 20 to 30.\n# The total X width of the base is 90 mm. The ribs are well within the 90 mm base width.\n# But what about Y? Base Y is 40 mm (from -20 to 20). Upright Y is 24 mm (from -12 to 12). Rib Y is 6 mm centered along Y (from -3 to 3).\n# Wait! Why did the bounding box get 56.0?\n# Let's check: base is 40 in Y, upright is 24 in Y, ribs are 6 in Y. None is 56.\n# Wait, let's look at the extrude direction for upright and ribs:\n# `cq.Workplane(\"XZ\", origin=(0, -12, 0))...extrude(24)` on XZ plane extrudes along +Y from y = -12 to y = 12. That's 24 mm thick.\n# But what about `left_rib`? `cq.Workplane(\"XZ\", origin=(0, -3, 0))...extrude(6)` extrudes along +Y from y = -3 to y = 3.\n# Wait! When we create multiple workplanes or unions, does CadQuery union them correctly?\n# Let's build the entire part cleanly in a single continuous workplane or clear boolean sequence.\n\n# Let's construct the main body (base + upright) in one sketch/extrude or precise union:\n# Base: 90 x 40 x 12\n# Upright: 40 x 24 x 53 (from Z=12 to 65, with semicircle top)\n# Let's do it using a single solid additive approach:\nbody = (\n    cq.Workplane(\"XY\", origin=(0, 0, 0))\n    .box(90, 40, 12, centered=(True, True, False))\n)\n\n# Add upright on top of base\n# Upright dimensions: 40 wide (X), 24 thick (Y), height 53 (Z=12 to 65) with semicircle top.\nupright = (\n    cq.Workplane(\"XY\", origin=(0, 0, 12))\n    .center(0, 0)\n    # Draw the upright profile on YZ? No, XZ plane at Y=0, or let's use box + cylinder or extrude on XZ:\n    # Let's use XZ plane positioned at Y=0, extruded symmetrically:\n    # But wait, `.extrude(24, both=True)` extrudes by 12 in +Y and 12 in -Y, total 24.\n)\n\nupright = (\n    cq.Workplane(\"XZ\", origin=(0, 0, 0))\n    .workplane(offset=0)\n)\n\n# Let's use standard box and cylinder for upright to avoid any profile closure issues:\n# Rectangular part of upright: 40 (X) x 24 (Y) x 33 (Z, from 12 to 45)\nup_rect = cq.Workplane(\"XY\", origin=(0, 0, 12)).box(40, 24, 33, centered=(True, True, False))\n\n# Semicircular top part: cylinder of radius 20, length 24, axis along Y, centered at X=0, Z=45\n# A cylinder along Y can be made on YZ plane or by rotating/extruding. \n# Or even simpler: a box and a cylinder unioned.\nup_cyl = (\n    cq.Workplane(\"YZ\", origin=(0, 0, 45))\n    .circle(20)\n    .extrude(24, both=True) # 24 thick along Y (-12 to 12)\n)\n# Butup_cyl is a full cylinder. We only need the top semicircle (Z >= 45).\n# We can intersect it with a half-space or just use the XZ profile extrusion which is exact!\n\nupright_exact = (\n    cq.Workplane(\"XZ\", origin=(0, -12, 0))\n    .lineTo(20, 12)\n    .lineTo(20, 45)\n    .radiusArc((0, 65), 20)\n    .radiusArc((-20, 45), 20)\n    .lineTo(-20, 12)\n    .close()\n    .extrude(24)\n)\n\npart = base.union(upright_exact)\n\n# Ribs:\n# \"each 6 mm thick (Y) and centered along Y. Each rib is a right triangle that extends 10 mm outward (X) along the top of the base and 20 mm up (Z) the side of the upright.\"\n# Left rib: X from -20 to -30, Z from 12 to 32, Y from -3 to 3.\nleft_rib = (\n    cq.Workplane(\"XZ\", origin=(0, -3, 0))\n    .polyline([(-20, 12), (-30, 12), (-20, 32)])\n    .close()\n    .extrude(6)\n)\n\nright_rib = (\n    cq.Workplane(\"XZ\", origin=(0, -3, 0))\n    .polyline([(20, 12), (30, 12), (20, 32)])\n    .close()\n    .extrude(6)\n)\n\npart = part.union(left_rib).union(right_rib)\n\n# Subtractions:\n# 1. Through-bore: 22 mm diameter (radius 11) along Y on bore axis (X=0, Z=45).\nbore = cq.Workplane(\"YZ\", origin=(0, 0, 45)).circle(11).extrude(100, both=True)\npart = part.cut(bore)\n\n# 2. Base holes: two 9 mm diameter (radius 4.5) vertical through-holes in the base, 35 mm to either side of center along X (X = -35 and X = 35) and centered along Y (Y = 0).\nhole_left = cq.Workplane(\"XY\", origin=(-35, 0, 0)).circle(4.5).extrude(100, both=True)\nhole_right = cq.Workplane(\"XY\", origin=(35, 0, 0)).circle(4.5).extrude(100, both=True)\npart = part.cut(hole_left).cut(hole_right)\n\n# Export the final solid strictly to \"output.step\"\ncq.exporters.export(part, \"output.step\")\n```"
+      }
+    ]
+  }
+]
