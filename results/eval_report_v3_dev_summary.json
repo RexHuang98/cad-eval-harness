@@ -1,0 +1,81 @@
+{
+  "model": "gemini-3.5-flash-lite",
+  "max_turns": 3,
+  "diagnostic_feedback": true,
+  "split": "dev",
+  "prompt_file": "skill_prompt.md",
+  "skill_prompt_sha256": "f5beb6b97c0bca168438ece3b169929ab082b3e1a1dab0592136d06475f41296",
+  "tasks_sha256": "c8e4aaba7e3dbe7493717372769c8b85f2fa7a36c653bf3460ebc4417f54cb84",
+  "runs_requested": 5,
+  "runs_completed": [
+    1,
+    2,
+    3,
+    4,
+    5
+  ],
+  "num_tasks": 7,
+  "pass_at_1": {
+    "per_run": [
+      6,
+      4,
+      5,
+      5,
+      6
+    ],
+    "mean": 5.2,
+    "min": 4,
+    "max": 6
+  },
+  "pass_at_k": {
+    "per_run": [
+      7,
+      6,
+      5,
+      6,
+      7
+    ],
+    "mean": 6.2,
+    "min": 5,
+    "max": 7
+  },
+  "first_attempt_failures": 9,
+  "recovered": 5,
+  "tasks": {
+    "easy_01_hollow_cylinder": {
+      "pass_at_1": 4,
+      "pass_at_k": 5,
+      "recovered": 1
+    },
+    "easy_02_mounting_plate": {
+      "pass_at_1": 5,
+      "pass_at_k": 5,
+      "recovered": 0
+    },
+    "medium_01_l_bracket": {
+      "pass_at_1": 5,
+      "pass_at_k": 5,
+      "recovered": 0
+    },
+    "medium_02_stepped_flange": {
+      "pass_at_1": 4,
+      "pass_at_k": 5,
+      "recovered": 1
+    },
+    "hard_01_u_clevis": {
+      "pass_at_1": 4,
+      "pass_at_k": 5,
+      "recovered": 1
+    },
+    "hard_02_sensor_enclosure": {
+      "pass_at_1": 1,
+      "pass_at_k": 3,
+      "recovered": 2
+    },
+    "hard_03_pillow_block": {
+      "pass_at_1": 3,
+      "pass_at_k": 3,
+      "recovered": 0
+    }
+  }
+}

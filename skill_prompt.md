@@ -23,10 +23,13 @@ Wrong hole positions are the most common geometry error. Position every hole and
 ```python
 # Hole of diameter 8 along X, centered at global Y=10, Z=25, through the whole part
 part = part.cut(cq.Workplane("YZ", origin=(-200, 10, 25)).circle(4).extrude(400))
+# Hole of diameter 8 along Y, centered at global X=20, Z=30, through the whole part (starts on the +Y side)
+part = part.cut(cq.Workplane("XZ", origin=(20, 200, 30)).circle(4).extrude(400))
 # Hole of diameter 8 along Z, centered at global X=30, Y=-15, through the whole part
 part = part.cut(cq.Workplane("XY", origin=(30, -15, -200)).circle(4).extrude(400))
 ```
 
+- Choose the plane by the direction the hole or profile runs: along X use `"YZ"`, along Y use `"XZ"`, along Z use `"XY"`.
 - Plane directions: `"XY"` extrudes toward +Z; `"YZ"` toward +X (local x = global Y, local y = global Z); `"XZ"` toward **-Y** (local x = global X, local y = global Z).
 - To cut only one wall, start just outside that wall and stop inside the part before reaching the opposite wall.
 - Avoid `.faces(...).workplane()` for positioning. Its origin is **not** the face center: it is the previous workplane's origin projected onto the face, so it depends on earlier steps.
@@ -53,6 +56,7 @@ cq.Workplane(inPlane="XY", origin=(0, 0, 0))
 ```
 
 - `.circle()` takes a **radius**; `.hole()` takes a **diameter**.
+- `.extrude(d, both=True)` extends by `d` to **each** side, so the total is `2 * d`. For a total thickness `t` centered on the plane, use `.extrude(t / 2, both=True)`.
 - `.revolve()` axis points are in local workplane coordinates. On `"XZ"`, the global Z axis is `axisStart=(0, 0, 0), axisEnd=(0, 1, 0)`.
 - Selector strings are limited to forms like `">Z"`, `"<X"`, `"|Z"`, `"#Z"`, `"%CIRCLE"`, combined with `and`, `or`, `not` and parentheses. Coordinates and comparisons such as `"Z > 5"` or `"Z[3]"` are invalid.
 

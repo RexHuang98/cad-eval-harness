@@ -1,0 +1,188 @@
+[
+  {
+    "task_id": "medium_03_motor_plate",
+    "difficulty": "Medium",
+    "pass_at_1": false,
+    "pass_at_k": true,
+    "turns_used": 3,
+    "history": [
+      {
+        "turn": 1,
+        "eval": {
+          "l1_exec_pass": true,
+          "l2_geom_valid": false,
+          "l3_dim_pass": false,
+          "overall_pass": false,
+          "pred_bbox_sorted_mm": null,
+          "pred_volume_mm3": null,
+          "bbox_max_err_pct": null,
+          "volume_err_pct": null,
+          "pred_num_faces": null,
+          "pred_com_offset_mm": null,
+          "com_err_mm": null,
+          "pred_gyration_radii_mm": null,
+          "gyration_err_mm": null,
+          "feedback": "Geometry Check Failed: Expected 1 single solid, but found 3 separate solids. Use .union() or keep features connected so they merge into one body."
+        },
+        "llm_output": "```python\nimport cadquery as cq\n\n# 1. Main Plate: 100 mm (X) x 70 mm (Y) x 10 mm (Z), centered in X and Y, bottom at Z=0.\n# Size: 100 x 70 x 10\nplate = cq.Workplane(\"XY\", origin=(0, 0, 0)).box(100, 70, 10, centered=(True, True, False))\n\n# 2. Central pilot through-bore: diameter 30 mm (radius 15 mm), through the whole part (Z)\nplate = plate.cut(\n    cq.Workplane(\"XY\", origin=(0, 0, -200))\n    .circle(15)\n    .extrude(400)\n)\n\n# 3. Four counterbored screw holes in a centered 44 mm x 44 mm square pattern\n# 44 mm square pattern means offsets are at X = ±22, Y = ±22\n# Through-hole diameter = 5.5 mm (radius 2.75 mm)\n# Counterbore diameter = 10 mm (radius 5 mm), depth = 5 mm from the top face (Z=10)\n# We can create the counterbored holes by subtracting cylinders:\n# - Through hole: from Z=-200 to Z=200 with radius 2.75\n# - Counterbore: from Z=5 to Z=15 with radius 5 (since top is Z=10, depth 5 means from Z=5 to Z=10)\n\ncb_offsets = [\n    (22, 22),\n    (22, -22),\n    (-22, 22),\n    (-22, -22)\n]\n\nfor x_off, y_off in cb_offsets:\n    # Through hole (5.5 mm dia -> 2.75 mm radius)\n    plate = plate.cut(\n        cq.Workplane(\"XY\", origin=(x_off, y_off, -200))\n        .circle(2.75)\n        .extrude(400)\n    )\n    # Counterbore (10 mm dia -> 5 mm radius, 5 mm deep from top face Z=10)\n    plate = plate.cut(\n        cq.Workplane(\"XY\", origin=(x_off, y_off, 5))\n        .circle(5)\n        .extrude(5.001)\n    )\n\n# 4. Two through-slots with semicircular ends:\n# Centered 40 mm to either side along X -> X = ±40, Y = 0\n# Each slot runs along Y, overall length of 30 mm, width of 8 mm (radius = 4 mm)\n# A slot along Y of length 30 with width 8 consists of a rectangle of width 8 and height (30 - 2*4 = 22)\n# plus semicircular ends of radius 4 at each end.\n# Or simply construct via a union of a rect and circles, or using cadquery's slot feature.\n# Using primitive geometry: rect(8, 22) centered at (X, Y) plus two circles at (X, Y ± 11) with radius 4.\n\nfor x_off in [40, -40]:\n    # We can create a solid representing the slot and subtract it.\n    # A slot of width 8 (X) and total length 30 (Y).\n    # Center is at (x_off, 0).\n    # We can draw the 2D profile on XY and extrude it.\n    slot_cutter = (\n        cq.Workplane(\"XY\", origin=(x_off, 0, -200))\n        .rect(8, 22)\n        .circle(4)\n        .extrude(400)\n    )\n    plate = plate.cut(slot_cutter)\n\n# Export to STEP\ncq.exporters.export(plate, \"output.step\")\n```"
+      },
+      {
+        "turn": 2,
+        "eval": {
+          "l1_exec_pass": true,
+          "l2_geom_valid": false,
+          "l3_dim_pass": false,
+          "overall_pass": false,
+          "pred_bbox_sorted_mm": null,
+          "pred_volume_mm3": null,
+          "bbox_max_err_pct": null,
+          "volume_err_pct": null,
+          "pred_num_faces": null,
+          "pred_com_offset_mm": null,
+          "com_err_mm": null,
+          "pred_gyration_radii_mm": null,
+          "gyration_err_mm": null,
+          "feedback": "Geometry Check Failed: Expected 1 single solid, but found 3 separate solids. Use .union() or keep features connected so they merge into one body."
+        },
+        "llm_output": "```python\nimport cadquery as cq\n\n# 1. Main Plate: 100 mm (X) x 70 mm (Y) x 10 mm (Z), centered in X and Y, bottom at Z=0.\nplate = cq.Workplane(\"XY\", origin=(0, 0, 0)).box(100, 70, 10, centered=(True, True, False))\n\n# 2. Central pilot through-bore: diameter 30 mm (radius 15 mm), through the whole part (Z)\nplate = plate.cut(\n    cq.Workplane(\"XY\", origin=(0, 0, -200))\n    .circle(15)\n    .extrude(400)\n)\n\n# 3. Four counterbored screw holes in a centered 44 mm x 44 mm square pattern\ncb_offsets = [\n    (22, 22),\n    (22, -22),\n    (-22, 22),\n    (-22, -22)\n]\n\nfor x_off, y_off in cb_offsets:\n    # Through hole (5.5 mm dia -> 2.75 mm radius)\n    plate = plate.cut(\n        cq.Workplane(\"XY\", origin=(x_off, y_off, -200))\n        .circle(2.75)\n        .extrude(400)\n    )\n    # Counterbore (10 mm dia -> 5 mm radius, 5 mm deep from top face Z=10)\n    plate = plate.cut(\n        cq.Workplane(\"XY\", origin=(x_off, y_off, 5))\n        .circle(5)\n        .extrude(5.001)\n    )\n\n# 4. Two through-slots with semicircular ends:\n# Built as a compound wire profile (rectangle + two circles) and extruded once\nfor x_off in [40, -40]:\n    slot_cutter = (\n        cq.Workplane(\"XY\", origin=(x_off, 0, -200))\n        .rect(8, 22)\n        .circle(4)\n        .extrude(400)\n    )\n    plate = plate.cut(slot_cutter)\n\n# Export to STEP\ncq.exporters.export(plate, \"output.step\")\n```"
+      },
+      {
+        "turn": 3,
+        "eval": {
+          "l1_exec_pass": true,
+          "l2_geom_valid": true,
+          "l3_dim_pass": true,
+          "overall_pass": true,
+          "pred_bbox_sorted_mm": [
+            10.0,
+            70.0,
+            100.0
+          ],
+          "pred_volume_mm3": 56360.145,
+          "bbox_max_err_pct": 0.0,
+          "volume_err_pct": 0.0,
+          "pred_num_faces": 27,
+          "pred_com_offset_mm": [
+            0.0486,
+            0.0,
+            0.0
+          ],
+          "com_err_mm": 0.0,
+          "pred_gyration_radii_mm": [
+            22.0285,
+            29.8271,
+            36.8544
+          ],
+          "gyration_err_mm": 0.0,
+          "feedback": "PASS: All execution, geometry, and dimensional checks succeeded."
+        },
+        "llm_output": "```python\nimport cadquery as cq\n\n# 1. Main Plate: 100 mm (X) x 70 mm (Y) x 10 mm (Z), centered in X and Y, bottom at Z=0.\nplate = cq.Workplane(\"XY\", origin=(0, 0, 0)).box(100, 70, 10, centered=(True, True, False))\n\n# 2. Central pilot through-bore: diameter 30 mm (radius 15 mm)\nplate = plate.cut(\n    cq.Workplane(\"XY\", origin=(0, 0, -50))\n    .circle(15)\n    .extrude(110)\n)\n\n# 3. Four counterbored screw holes in a centered 44 mm x 44 mm square pattern\ncb_offsets = [\n    (22, 22),\n    (22, -22),\n    (-22, 22),\n    (-22, -22)\n]\n\nfor x_off, y_off in cb_offsets:\n    # Through hole (5.5 mm dia -> 2.75 mm radius)\n    plate = plate.cut(\n        cq.Workplane(\"XY\", origin=(x_off, y_off, -50))\n        .circle(2.75)\n        .extrude(110)\n    )\n    # Counterbore (10 mm dia -> 5 mm radius, 5 mm deep from top face Z=10)\n    plate = plate.cut(\n        cq.Workplane(\"XY\", origin=(x_off, y_off, 5))\n        .circle(5)\n        .extrude(6)\n    )\n\n# 4. Two through-slots with semicircular ends:\n# Using a single sketch containing all cutouts to avoid overlapping geometry disjoint issues,\n# or cleanly cutting them one by one. To ensure single solid, we can construct the \n# slots properly. The previous error \"3 separate solids\" typically comes from \n# overlapping cut extrusions or disjoint cutter bodies that split the main solid.\n# Let's cut the slots using individual box + cylinder combinations unioned together into one cutter per slot.\n\nfor x_off in [40, -40]:\n    # Construct a single cutter for the slot by unioning the center rect and end cylinders\n    # Slot runs along Y, length 30 including rounded ends (radius 4), width 8.\n    # Center rect: 8 x 22. End cylinders/spheres at Y = 11 and Y = -11 with radius 4.\n    # We can extrude a combined wire or union cutters.\n    cutter = (\n        cq.Workplane(\"XY\", origin=(x_off, 0, -50))\n        .rect(8, 22)\n        .extrude(110)\n    )\n    # Add the top and bottom cylindrical ends to the cutter\n    cutter = cutter.union(\n        cq.Workplane(\"XY\", origin=(x_off, 11, -50))\n        .circle(4)\n        .extrude(110)\n    )\n    cutter = cutter.union(\n        cq.Workplane(\"XY\", origin=(x_off, -11, -50))\n        .circle(4)\n        .extrude(110)\n    )\n    plate = plate.cut(cutter)\n\n# Export to STEP\ncq.exporters.export(plate, \"output.step\")\n```"
+      }
+    ]
+  },
+  {
+    "task_id": "hard_04_v_block",
+    "difficulty": "Hard",
+    "pass_at_1": false,
+    "pass_at_k": false,
+    "turns_used": 3,
+    "history": [
+      {
+        "turn": 1,
+        "eval": {
+          "l1_exec_pass": true,
+          "l2_geom_valid": true,
+          "l3_dim_pass": false,
+          "overall_pass": false,
+          "pred_bbox_sorted_mm": [
+            40.0,
+            50.0,
+            80.0
+          ],
+          "pred_volume_mm3": 133551.549,
+          "bbox_max_err_pct": 0.0,
+          "volume_err_pct": 0.15,
+          "pred_num_faces": 23,
+          "pred_com_offset_mm": [
+            0.9739,
+            0.0,
+            0.0
+          ],
+          "com_err_mm": 0.1734,
+          "pred_gyration_radii_mm": [
+            18.2476,
+            26.3378,
+            27.8814
+          ],
+          "gyration_err_mm": 0.0774,
+          "feedback": "Dimensional Check Failed:\n- Face count mismatch: got 23 faces, expected 22. Extra faces usually mean unrequested fillets/chamfers, holes that do not go all the way through, or cuts that hit the wrong place; missing faces mean a feature was never created.\n- Center of mass mismatch: for bounding box dimensions [40.0, 50.0, 80.0] mm, its offset from the bounding box center is [0.9739, 0.0, 0.0] mm, expected [1.1473, 0.0, 0.0] mm. A feature is likely misplaced (wrong face or wrong local workplane origin).\n- Mass distribution mismatch: got radii of gyration [18.2476, 26.3378, 27.8814] mm, expected [18.325, 26.4077, 27.8967] mm. If this is the only error, sizes are right but features are in the wrong position: check hole spacing, pitch circle diameter and pattern dimensions.\nRe-check all dimensions, hole diameters, wall thicknesses, and coordinate offsets."
+        },
+        "llm_output": "```python\nimport cadquery as cq\n\n# Base block: 80 mm (X) x 50 mm (Y) x 40 mm (Z), bottom at Z=0\n# Centered in X and Y, but bottom at Z=0 means Z center is 20, but we use centered=(True, True, False)\nblock = cq.Workplane(\"XY\").box(80, 50, 40, centered=(True, True, False))\n\n# 1. Cut the symmetric V-groove into the top face (Z=40)\n# V-groove is 36 mm wide at the top (X from -18 to +18) and 18 mm deep (down to Z=22).\n# It runs along Y through the full length.\n# We can create a triangular prism using a polygon or sketch extruded along Y.\n# Let's use the XZ plane at Y=0 (or anywhere, extruding both ways along Y) to cut.\n# The V-groove profile on the XZ plane:\n# Top points: (-18, 40) and (18, 40)\n# Bottom point: (0, 40 - 18) = (0, 22)\n# We can build a cutter using workplane \"XZ\" and extrude symmetrically along Y.\nv_cutter = (\n    cq.Workplane(\"XZ\", origin=(0, 0, 0))\n    .polyline([(-18, 40), (18, 40), (0, 22), (-18, 40)])\n    .close()\n    .extrude(60, both=True)  # 60 mm in each direction covers the 50 mm Y length\n)\nblock = block.cut(v_cutter)\n\n# 2. Cut rectangular relief slot at the bottom of the V\n# 4 mm wide (X, from -2 to +2), centered along X, runs along Y through the full length.\n# Floor is 14 mm above the bottom of the block (Z=14).\n# Top of the relief slot reaches the bottom of the V (Z=22).\n# Width in X is 4 mm (-2 to 2). Height is from Z=14 to Z=22 (height = 8 mm).\nrelief_cutter = (\n    cq.Workplane(\"XZ\", origin=(0, 0, 0))\n    .rect(4, 8, centered=(True, False))  # centered in X, bottom-aligned in Z\n    .transformed(offset=(0, 0, 14))      # lift to Z=14\n    .extrude(60, both=True)\n)\nblock = block.cut(relief_cutter)\n\n# 3. Cut clamp grooves into each of the two side faces (-X and +X)\n# Each clamp groove is 6 mm deep (in X) and 8 mm high (in Z), runs along Y through the full length.\n# Lower edge is 10 mm above the bottom of the block (Z=10 to Z=18).\n# Side faces are at X = -40 and X = +40.\n# A groove 6 mm deep into -X face goes from X = -40 to X = -34.\n# A groove 6 mm deep into +X face goes from X = +34 to X = +40.\n# Let's make two rectangular cutters for the clamp grooves using YZ plane.\n# For -X side: centered at X = -40, Z = 10 + 4 = 14 (since height is 8, Z from 10 to 18).\n# Or just build on YZ plane at X = -40:\ngroove_left = (\n    cq.Workplane(\"YZ\", origin=(-40, 0, 0))\n    .rect(6, 8, centered=(False, False))  # local x is Y (length 6 in Y? Wait, YZ plane local x = global Y, local y = global Z)\n    # Let's be precise with YZ plane:\n    # On YZ plane, local x corresponds to global Y, local y corresponds to global Z.\n    # So a rectangle of (Y_len, Z_len) centered=(False, False) will span from local x=0 (Y=0) outwards.\n    # Better yet, let's use the XY plane or XZ plane to avoid YZ confusion, or use box cutters!\n)\n\n# Using simple box cutters for clamp grooves is extremely reliable:\n# -X groove: X from -40 to -34, Y from -30 to 30, Z from 10 to 18\ngroove_left = cq.Workplane(\"XY\", origin=(0, 0, 10)).box(6, 60, 8, centered=(False, True, False))\n# Move it to start at X=-40\ngroove_left = groove_left.translate((-40, 0, 0))\nblock = block.cut(groove_left)\n\n# +X groove: X from 34 to 40, Y from -30 to 30, Z from 10 to 18\ngroove_right = cq.Workplane(\"XY\", origin=(0, 0, 10)).box(6, 60, 8, centered=(False, True, False))\n# Move it to start at X=34\ngroove_right = groove_right.translate((34, 0, 0))\nblock = block.cut(groove_right)\n\n# 4. Add two 7 mm diameter through-holes running along Y\n# 22 mm to either side of the center along X (X = -22 and X = +22)\n# 9 mm above the bottom of the block (Z = 9)\n# Running along Y through the full length (-25 to 25 in Y, or longer for cutting).\nhole_left = (\n    cq.Workplane(\"XZ\", origin=(-22, 0, 9))\n    .circle(3.5)  # radius = 3.5 mm (diameter 7 mm)\n    .extrude(60, both=True)\n)\nblock = block.cut(hole_left)\n\nhole_right = (\n    cq.Workplane(\"XZ\", origin=(22, 0, 9))\n    .circle(3.5)\n    .extrude(60, both=True)\n)\nblock = block.cut(hole_right)\n\nresult = block\n\n# Export to STEP\ncq.exporters.export(result, \"output.step\")\n```"
+      },
+      {
+        "turn": 2,
+        "eval": {
+          "l1_exec_pass": true,
+          "l2_geom_valid": true,
+          "l3_dim_pass": false,
+          "overall_pass": false,
+          "pred_bbox_sorted_mm": [
+            40.0,
+            50.0,
+            80.0
+          ],
+          "pred_volume_mm3": 133551.549,
+          "bbox_max_err_pct": 0.0,
+          "volume_err_pct": 0.15,
+          "pred_num_faces": 23,
+          "pred_com_offset_mm": [
+            0.9739,
+            0.0,
+            0.0
+          ],
+          "com_err_mm": 0.1734,
+          "pred_gyration_radii_mm": [
+            18.2476,
+            26.3378,
+            27.8814
+          ],
+          "gyration_err_mm": 0.0774,
+          "feedback": "Dimensional Check Failed:\n- Face count mismatch: got 23 faces, expected 22. Extra faces usually mean unrequested fillets/chamfers, holes that do not go all the way through, or cuts that hit the wrong place; missing faces mean a feature was never created.\n- Center of mass mismatch: for bounding box dimensions [40.0, 50.0, 80.0] mm, its offset from the bounding box center is [0.9739, 0.0, 0.0] mm, expected [1.1473, 0.0, 0.0] mm. A feature is likely misplaced (wrong face or wrong local workplane origin).\n- Mass distribution mismatch: got radii of gyration [18.2476, 26.3378, 27.8814] mm, expected [18.325, 26.4077, 27.8967] mm. If this is the only error, sizes are right but features are in the wrong position: check hole spacing, pitch circle diameter and pattern dimensions.\nRe-check all dimensions, hole diameters, wall thicknesses, and coordinate offsets."
+        },
+        "llm_output": "```python\nimport cadquery as cq\n\n# Base block: 80 mm (X) x 50 mm (Y) x 40 mm (Z), bottom at Z=0\n# Note: box parameters are (length_X, width_Y, height_Z)\nblock = cq.Workplane(\"XY\").box(80, 50, 40, centered=(True, True, False))\n\n# 1. Cut the symmetric V-groove into the top face (Z=40)\n# V-groove is 36 mm wide at the top (X from -18 to +18) and 18 mm deep (down to Z=22).\n# It runs along Y through the full length.\nv_cutter = (\n    cq.Workplane(\"XZ\", origin=(0, 0, 0))\n    .polyline([(-18, 40), (18, 40), (0, 22), (-18, 40)])\n    .close()\n    .extrude(60, both=True)\n)\nblock = block.cut(v_cutter)\n\n# 2. Cut rectangular relief slot at the bottom of the V\n# 4 mm wide (X, from -2 to +2), centered along X, runs along Y through the full length.\n# Floor is 14 mm above the bottom of the block (Z=14). Top is at Z=22.\nrelief_cutter = (\n    cq.Workplane(\"XZ\", origin=(0, 0, 0))\n    .rect(4, 8, centered=(True, False))\n    .transformed(offset=(0, 0, 14))\n    .extrude(60, both=True)\n)\nblock = block.cut(relief_cutter)\n\n# 3. Cut clamp grooves into each of the two side faces (-X and +X)\n# Each clamp groove is 6 mm deep (in X) and 8 mm high (in Z), runs along Y through the full length.\n# Lower edge is 10 mm above the bottom of the block (Z=10 to Z=18).\n# Left groove: X from -40 to -34\ngroove_left = cq.Workplane(\"XY\", origin=(0, 0, 10)).box(6, 60, 8, centered=(False, True, False))\ngroove_left = groove_left.translate((-40, 0, 0))\nblock = block.cut(groove_left)\n\n# Right groove: X from 34 to 40\ngroove_right = cq.Workplane(\"XY\", origin=(0, 0, 10)).box(6, 60, 8, centered=(False, True, False))\ngroove_right = groove_right.translate((34, 0, 0))\nblock = block.cut(groove_right)\n\n# 4. Add two 7 mm diameter through-holes running along Y\n# 22 mm to either side of the center along X (X = -22 and X = +22)\n# 9 mm above the bottom of the block (Z = 9)\nhole_left = (\n    cq.Workplane(\"XZ\", origin=(-22, 0, 9))\n    .circle(3.5)\n    .extrude(60, both=True)\n)\nblock = block.cut(hole_left)\n\nhole_right = (\n    cq.Workplane(\"XZ\", origin=(22, 0, 9))\n    .circle(3.5)\n    .extrude(60, both=True)\n)\nblock = block.cut(hole_right)\n\nresult = block\n\n# Export to STEP\ncq.exporters.export(result, \"output.step\")\n```"
+      },
+      {
+        "turn": 3,
+        "eval": {
+          "l1_exec_pass": true,
+          "l2_geom_valid": true,
+          "l3_dim_pass": false,
+          "overall_pass": false,
+          "pred_bbox_sorted_mm": [
+            40.0,
+            50.0,
+            80.0
+          ],
+          "pred_volume_mm3": 133551.549,
+          "bbox_max_err_pct": 0.0,
+          "volume_err_pct": 0.15,
+          "pred_num_faces": 23,
+          "pred_com_offset_mm": [
+            0.9739,
+            0.0,
+            0.0
+          ],
+          "com_err_mm": 0.1734,
+          "pred_gyration_radii_mm": [
+            18.2476,
+            26.3378,
+            27.8814
+          ],
+          "gyration_err_mm": 0.0774,
+          "feedback": "Dimensional Check Failed:\n- Face count mismatch: got 23 faces, expected 22. Extra faces usually mean unrequested fillets/chamfers, holes that do not go all the way through, or cuts that hit the wrong place; missing faces mean a feature was never created.\n- Center of mass mismatch: for bounding box dimensions [40.0, 50.0, 80.0] mm, its offset from the bounding box center is [0.9739, 0.0, 0.0] mm, expected [1.1473, 0.0, 0.0] mm. A feature is likely misplaced (wrong face or wrong local workplane origin).\n- Mass distribution mismatch: got radii of gyration [18.2476, 26.3378, 27.8814] mm, expected [18.325, 26.4077, 27.8967] mm. If this is the only error, sizes are right but features are in the wrong position: check hole spacing, pitch circle diameter and pattern dimensions.\nRe-check all dimensions, hole diameters, wall thicknesses, and coordinate offsets."
+        },
+        "llm_output": "```python\nimport cadquery as cq\n\n# Base block: 80 mm (X) x 50 mm (Y) x 40 mm (Z), bottom at Z=0\nblock = cq.Workplane(\"XY\").box(80, 50, 40, centered=(True, True, False))\n\n# 1. Cut the symmetric V-groove into the top face (Z=40)\n# V-groove is 36 mm wide at the top (X from -18 to +18) and 18 mm deep (down to Z=22).\n# It runs along Y through the full length (Y from -25 to 25).\nv_cutter = (\n    cq.Workplane(\"XZ\", origin=(0, 0, 0))\n    .polyline([(-18, 40), (18, 40), (0, 22), (-18, 40)])\n    .close()\n    .extrude(30, both=True)  # Extrude 30 each way = 60 total, covering 50mm length\n)\nblock = block.cut(v_cutter)\n\n# 2. Cut rectangular relief slot at the bottom of the V\n# 4 mm wide (X, from -2 to +2), centered along X, runs along Y through the full length.\n# Floor is 14 mm above the bottom of the block (Z=14). Top is at Z=22.\nrelief_cutter = (\n    cq.Workplane(\"XZ\", origin=(0, 0, 0))\n    .rect(4, 8, centered=(True, False))\n    .transformed(offset=(0, 0, 14))\n    .extrude(30, both=True)\n)\nblock = block.cut(relief_cutter)\n\n# 3. Cut clamp grooves into each of the two side faces (-X and +X)\n# Each clamp groove is 6 mm deep (in X) and 8 mm high (in Z), runs along Y through the full length.\n# Lower edge is 10 mm above the bottom of the block (Z=10 to Z=18).\n# Left groove: X from -40 to -34\ngroove_left = cq.Workplane(\"XY\", origin=(0, 0, 10)).box(6, 60, 8, centered=(False, True, False))\ngroove_left = groove_left.translate((-40, 0, 0))\nblock = block.cut(groove_left)\n\n# Right groove: X from 34 to 40\ngroove_right = cq.Workplane(\"XY\", origin=(0, 0, 10)).box(6, 60, 8, centered=(False, True, False))\ngroove_right = groove_right.translate((34, 0, 0))\nblock = block.cut(groove_right)\n\n# 4. Add two 7 mm diameter through-holes running along Y\n# 22 mm to either side of the center along X (X = -22 and X = +22)\n# 9 mm above the bottom of the block (Z = 9)\nhole_left = (\n    cq.Workplane(\"XZ\", origin=(-22, 0, 9))\n    .circle(3.5)\n    .extrude(30, both=True)\n)\nblock = block.cut(hole_left)\n\nhole_right = (\n    cq.Workplane(\"XZ\", origin=(22, 0, 9))\n    .circle(3.5)\n    .extrude(30, both=True)\n)\nblock = block.cut(hole_right)\n\nresult = block\n\n# Export to STEP\ncq.exporters.export(result, \"output.step\")\n```"
+      }
+    ]
+  }
+]

@@ -366,6 +366,23 @@ for x in (-21, 21):
 r = r.cut(cq.Workplane("YZ", origin=(21, 0, 28)).circle(5).extrude(60, both=True))
 result = r.cut(cq.Workplane("XY", origin=(0, 0, 5)).circle(3).extrude(30, both=True))
 """, True, "PASS"),
+    ("v-block from box and cutters", "hard_04_v_block", """
+r = cq.Workplane("XY").box(80, 50, 40, centered=(True, True, False))
+r = r.cut(cq.Workplane("XZ", origin=(0, 40, 0)).polyline([(-18, 40), (18, 40), (0, 22)]).close().extrude(80))
+r = r.cut(cq.Workplane("XY", origin=(0, 0, 14)).box(4, 80, 12, centered=(True, True, False)))
+for s in (-1, 1):
+    r = r.cut(cq.Workplane("XY", origin=(s * 40, 0, 10)).box(12, 80, 8, centered=(True, True, False)))
+    r = r.cut(cq.Workplane("XZ", origin=(s * 22, 40, 9)).circle(3.5).extrude(80))
+result = r
+""", True, "PASS"),
+    ("v-block without relief slot", "hard_04_v_block", """
+r = cq.Workplane("XY").box(80, 50, 40, centered=(True, True, False))
+r = r.cut(cq.Workplane("XZ", origin=(0, 40, 0)).polyline([(-18, 40), (18, 40), (0, 22)]).close().extrude(80))
+for s in (-1, 1):
+    r = r.cut(cq.Workplane("XY", origin=(s * 40, 0, 10)).box(12, 80, 8, centered=(True, True, False)))
+    r = r.cut(cq.Workplane("XZ", origin=(s * 22, 40, 9)).circle(3.5).extrude(80))
+result = r
+""", False, "Volume mismatch"),
     ("pillow block without ribs", "hard_03_pillow_block", """
 r = cq.Workplane("XY").box(90, 40, 12, centered=(True, True, False))
 r = r.union(cq.Workplane("XY", origin=(0, 0, 12)).box(40, 24, 33, centered=(True, True, False)))

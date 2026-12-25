@@ -1,0 +1,56 @@
+{
+  "model": "gemini-3.5-flash-lite",
+  "max_turns": 3,
+  "diagnostic_feedback": true,
+  "split": "heldout",
+  "prompt_file": "prompts/skill_prompt_v2.md",
+  "skill_prompt_sha256": "303d013305b96ca75a00109b8d6104b08d47f25a38a08cb55714d578e97eb6e2",
+  "tasks_sha256": "c8e4aaba7e3dbe7493717372769c8b85f2fa7a36c653bf3460ebc4417f54cb84",
+  "runs_requested": 5,
+  "runs_completed": [
+    1,
+    2,
+    3,
+    4,
+    5
+  ],
+  "num_tasks": 2,
+  "pass_at_1": {
+    "per_run": [
+      1,
+      1,
+      0,
+      1,
+      2
+    ],
+    "mean": 1.0,
+    "min": 0,
+    "max": 2
+  },
+  "pass_at_k": {
+    "per_run": [
+      1,
+      1,
+      1,
+      1,
+      2
+    ],
+    "mean": 1.2,
+    "min": 1,
+    "max": 2
+  },
+  "first_attempt_failures": 5,
+  "recovered": 1,
+  "tasks": {
+    "medium_03_motor_plate": {
+      "pass_at_1": 4,
+      "pass_at_k": 5,
+      "recovered": 1
+    },
+    "hard_04_v_block": {
+      "pass_at_1": 1,
+      "pass_at_k": 1,
+      "recovered": 0
+    }
+  }
+}

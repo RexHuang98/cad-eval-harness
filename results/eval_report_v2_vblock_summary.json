@@ -1,0 +1,51 @@
+{
+  "model": "gemini-3.5-flash-lite",
+  "max_turns": 3,
+  "diagnostic_feedback": true,
+  "split": "all",
+  "prompt_file": "prompts/skill_prompt_v2.md",
+  "skill_prompt_sha256": "303d013305b96ca75a00109b8d6104b08d47f25a38a08cb55714d578e97eb6e2",
+  "tasks_sha256": "c5d8a0b76d920e2a22fc0a94c227f3188e2aea4640ec5ee6f56da2b21cc7a82e",
+  "runs_requested": 5,
+  "runs_completed": [
+    1,
+    2,
+    3,
+    4,
+    5
+  ],
+  "num_tasks": 1,
+  "pass_at_1": {
+    "per_run": [
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "mean": 0.0,
+    "min": 0,
+    "max": 0
+  },
+  "pass_at_k": {
+    "per_run": [
+      0,
+      0,
+      0,
+      0,
+      1
+    ],
+    "mean": 0.2,
+    "min": 0,
+    "max": 1
+  },
+  "first_attempt_failures": 5,
+  "recovered": 1,
+  "tasks": {
+    "hard_04_v_block": {
+      "pass_at_1": 0,
+      "pass_at_k": 1,
+      "recovered": 1
+    }
+  }
+}

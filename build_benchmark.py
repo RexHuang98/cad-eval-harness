@@ -219,9 +219,9 @@ def build_tasks():
             ),
         },
         {
+            # 原为 held-out；prompt v3 参考了它的失败案例，因此转为 dev
             "task_id": "hard_03_pillow_block",
             "difficulty": "Hard",
-            "split": "heldout",
             "prompt": (
                 "Create a pillow block bearing support. The base is 90 mm (X) x 40 mm (Y) x 12 mm (Z). "
                 "Centered on top of the base is an upright that is 40 mm wide (X) and 24 mm thick (Y). "
@@ -255,6 +255,35 @@ def build_tasks():
                 .union(cq.Workplane("XZ").polyline([(-20, 12), (-30, 12), (-20, 32)]).close().extrude(3, both=True))
                 .cut(cq.Workplane("XZ", origin=(0, 0, 45)).circle(11).extrude(30, both=True))
                 .cut(cq.Workplane("XY").pushPoints([(-35, 0), (35, 0)]).circle(4.5).extrude(12))
+            ),
+        },
+        {
+            "task_id": "hard_04_v_block",
+            "difficulty": "Hard",
+            "split": "heldout",
+            "prompt": (
+                "Create a V-block. The block is 80 mm (X) x 50 mm (Y) x 40 mm (Z). "
+                "Cut a symmetric V-groove into the top face, centered along X and running along Y through the full length "
+                "of the block. The V-groove is 36 mm wide at the top face and 18 mm deep, and its two walls meet at a sharp line. "
+                "At the bottom of the V, cut a rectangular relief slot that is 4 mm wide (X), centered along X, and runs along Y "
+                "through the full length; the floor of the relief slot is 14 mm above the bottom of the block. "
+                "The relief slot opens into the V-groove over its full 4 mm width, with no material left between them. "
+                "Cut one rectangular clamp groove into each of the two side faces (-X and +X). Each clamp groove is 6 mm deep (X) "
+                "and 8 mm high (Z), runs along Y through the full length, and its lower edge is 10 mm above the bottom of the block. "
+                "Add two 7 mm diameter through-holes running along Y, 22 mm to either side of the center along X and "
+                "9 mm above the bottom of the block."
+            ),
+            # 截面积：外框 - V 槽 - 退刀槽（V 底以下 4x8，加上 V 壁与槽之间的 4）- 两条夹持槽
+            "analytic_volume": (80 * 40 - 36 * 18 / 2 - (4 * 8 + 4) - 2 * 6 * 8) * 50 - 2 * pi * 3.5**2 * 50,
+            "model": (
+                cq.Workplane("XZ")
+                .polyline([
+                    (-40, 0), (40, 0), (40, 10), (34, 10), (34, 18), (40, 18), (40, 40), (18, 40), (2, 24), (2, 14),
+                    (-2, 14), (-2, 24), (-18, 40), (-40, 40), (-40, 18), (-34, 18), (-34, 10), (-40, 10),
+                ])
+                .close()
+                .extrude(25, both=True)
+                .cut(cq.Workplane("XZ").pushPoints([(-22, 9), (22, 9)]).circle(3.5).extrude(25, both=True))
             ),
         },
     ]

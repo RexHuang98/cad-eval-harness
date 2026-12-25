@@ -212,7 +212,7 @@
   {
     "task_id": "hard_03_pillow_block",
     "difficulty": "Hard",
-    "split": "heldout",
+    "split": "dev",
     "prompt": "Create a pillow block bearing support. The base is 90 mm (X) x 40 mm (Y) x 12 mm (Z). Centered on top of the base is an upright that is 40 mm wide (X) and 24 mm thick (Y). Its two sides rise vertically to the bore axis, which is 45 mm above the bottom of the base, and its top is a semicircle of radius 20 mm centered on the bore axis (total part height 65 mm). Add a 22 mm diameter through-bore running along Y on the bore axis, centered along X. Add two 9 mm diameter vertical through-holes in the base, 35 mm to either side of the center along X and centered along Y. Add two triangular ribs, one on each side of the upright, each 6 mm thick (Y) and centered along Y. Each rib is a right triangle that extends 10 mm outward (X) along the top of the base and 20 mm up (Z) the side of the upright.",
     "ground_truth": {
       "bbox_sorted_mm": [
@@ -231,6 +231,36 @@
         20.1717,
         22.5558,
         26.9777
+      ],
+      "bbox_tol_pct": 0.01,
+      "volume_tol_pct": 0.005,
+      "com_tol_mm": 0.01,
+      "gyration_tol_mm": 0.01,
+      "must_be_single_solid": true
+    }
+  },
+  {
+    "task_id": "hard_04_v_block",
+    "difficulty": "Hard",
+    "split": "heldout",
+    "prompt": "Create a V-block. The block is 80 mm (X) x 50 mm (Y) x 40 mm (Z). Cut a symmetric V-groove into the top face, centered along X and running along Y through the full length of the block. The V-groove is 36 mm wide at the top face and 18 mm deep, and its two walls meet at a sharp line. At the bottom of the V, cut a rectangular relief slot that is 4 mm wide (X), centered along X, and runs along Y through the full length; the floor of the relief slot is 14 mm above the bottom of the block. The relief slot opens into the V-groove over its full 4 mm width, with no material left between them. Cut one rectangular clamp groove into each of the two side faces (-X and +X). Each clamp groove is 6 mm deep (X) and 8 mm high (Z), runs along Y through the full length, and its lower edge is 10 mm above the bottom of the block. Add two 7 mm diameter through-holes running along Y, 22 mm to either side of the center along X and 9 mm above the bottom of the block.",
+    "ground_truth": {
+      "bbox_sorted_mm": [
+        40.0,
+        50.0,
+        80.0
+      ],
+      "volume_mm3": 133351.549,
+      "num_faces": 22,
+      "com_offset_mm": [
+        1.1473,
+        0.0,
+        0.0
+      ],
+      "gyration_radii_mm": [
+        18.325,
+        26.4077,
+        27.8967
       ],
       "bbox_tol_pct": 0.01,
       "volume_tol_pct": 0.005,

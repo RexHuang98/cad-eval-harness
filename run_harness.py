@@ -43,13 +43,16 @@ class RunConfig:
     feedback: bool = True
     prompt_file: str = "skill_prompt.md"
     split: str = "all"
+    tasks: tuple[str, ...] = ()
 
 
 def run_once(client, step_prefix: str = "", label: str = "", cfg: RunConfig = RunConfig()) -> list[dict]:
     """完整跑一遍选定的题目，返回每题的记录。"""
     system_prompt = Path(cfg.prompt_file).read_text(encoding="utf-8")
     tasks = json.loads(Path("tasks.json").read_text(encoding="utf-8"))
-    tasks = [t for t in tasks if cfg.split in ("all", t["split"])]
+    tasks = [t for t in tasks if cfg.split in ("all", t["split"]) and (not cfg.tasks or t["task_id"] in cfg.tasks)]
+    if not tasks:
+        raise ValueError(f"No tasks match split={cfg.split!r}, tasks={cfg.tasks}")
     records = []
 
     for task in tasks:
@@ -202,12 +205,13 @@ def main() -> None:
     parser.add_argument("--prompt-file", default="skill_prompt.md", help="system prompt to use")
     parser.add_argument("--split", choices=["all", "dev", "heldout"], default="all",
                         help="dev: tasks used to write the prompt; heldout: tasks it has never been tuned on")
+    parser.add_argument("--tasks", nargs="+", default=[], metavar="TASK_ID", help="run only these tasks")
     parser.add_argument("--tag", help="name for the result files (default: 'repeat' or 'no_feedback')")
     args = parser.parse_args()
     if args.repeats < 1:
         parser.error("--repeats must be at least 1")
 
-    cfg = RunConfig(not args.no_feedback, args.prompt_file, args.split)
+    cfg = RunConfig(not args.no_feedback, args.prompt_file, args.split, tuple(args.tasks))
 
     os.makedirs("results", exist_ok=True)
     print(f"=== CAD Eval Harness | Model: {MODEL_NAME} | Max Turns: {MAX_TURNS} | Repeats: {args.repeats} ===\n")
