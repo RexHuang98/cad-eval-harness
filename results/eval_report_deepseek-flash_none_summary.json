@@ -1,0 +1,103 @@
+{
+  "provider": "deepseek",
+  "model": "deepseek-flash",
+  "thinking": "none",
+  "temperature": 0.0,
+  "max_turns": 3,
+  "max_output_tokens": 32768,
+  "diagnostic_feedback": true,
+  "split": "all",
+  "prompt_file": "skill_prompt.md",
+  "skill_prompt_sha256": "f5beb6b97c0bca168438ece3b169929ab082b3e1a1dab0592136d06475f41296",
+  "tasks_sha256": "c5d8a0b76d920e2a22fc0a94c227f3188e2aea4640ec5ee6f56da2b21cc7a82e",
+  "runs_requested": 5,
+  "runs_completed": [
+    1,
+    2,
+    3,
+    4,
+    5
+  ],
+  "num_tasks": 9,
+  "pass_at_1": {
+    "per_run": [
+      7,
+      6,
+      7,
+      6,
+      7
+    ],
+    "mean": 6.6,
+    "min": 6,
+    "max": 7
+  },
+  "pass_at_k": {
+    "per_run": [
+      8,
+      7,
+      8,
+      7,
+      8
+    ],
+    "mean": 7.6,
+    "min": 7,
+    "max": 8
+  },
+  "first_attempt_failures": 12,
+  "recovered": 5,
+  "avg_turns": 1.42,
+  "api_calls": 64,
+  "truncated_replies": 0,
+  "tokens": {
+    "input": 117292,
+    "output": 24933,
+    "thinking": 0
+  },
+  "tasks": {
+    "easy_01_hollow_cylinder": {
+      "pass_at_1": 5,
+      "pass_at_k": 5,
+      "recovered": 0
+    },
+    "easy_02_mounting_plate": {
+      "pass_at_1": 5,
+      "pass_at_k": 5,
+      "recovered": 0
+    },
+    "medium_01_l_bracket": {
+      "pass_at_1": 5,
+      "pass_at_k": 5,
+      "recovered": 0
+    },
+    "medium_02_stepped_flange": {
+      "pass_at_1": 5,
+      "pass_at_k": 5,
+      "recovered": 0
+    },
+    "hard_01_u_clevis": {
+      "pass_at_1": 5,
+      "pass_at_k": 5,
+      "recovered": 0
+    },
+    "hard_02_sensor_enclosure": {
+      "pass_at_1": 1,
+      "pass_at_k": 1,
+      "recovered": 0
+    },
+    "medium_03_motor_plate": {
+      "pass_at_1": 0,
+      "pass_at_k": 5,
+      "recovered": 5
+    },
+    "hard_03_pillow_block": {
+      "pass_at_1": 5,
+      "pass_at_k": 5,
+      "recovered": 0
+    },
+    "hard_04_v_block": {
+      "pass_at_1": 2,
+      "pass_at_k": 2,
+      "recovered": 0
+    }
+  }
+}

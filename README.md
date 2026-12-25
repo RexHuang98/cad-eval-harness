@@ -97,9 +97,32 @@ Retrying helps, but this feedback had **no measurable extra benefit** (Fisher's 
 
 Repair often stalls: with v2 and v3, 26 of 69 retries after a geometry failure returned a part with exactly the same measurements.
 
+### Comparison with DeepSeek
+
+Same tasks and prompt (v3), 5 runs each, thinking at each vendor's lowest level. Each cell is Pass@1 → Pass@3.
+
+| Task ID | `gemini-3.5-flash-lite` (minimal) | `deepseek-flash` (none) |
+| :--- | :---: | :---: |
+| `easy_01_hollow_cylinder` | 4/5 → 5/5 | 5/5 → 5/5 |
+| `easy_02_mounting_plate` | 5/5 → 5/5 | 5/5 → 5/5 |
+| `medium_01_l_bracket` | 5/5 → 5/5 | 5/5 → 5/5 |
+| `medium_02_stepped_flange` | 4/5 → 5/5 | 5/5 → 5/5 |
+| `hard_01_u_clevis` | 4/5 → 5/5 | 5/5 → 5/5 |
+| `hard_02_sensor_enclosure` | 1/5 → 3/5 | 1/5 → 1/5 |
+| `medium_03_motor_plate` | 2/5 → 5/5 | 0/5 → 5/5 |
+| `hard_03_pillow_block` | 3/5 → 3/5 | 5/5 → 5/5 |
+| `hard_04_v_block` | 0/5 → 0/5 | 2/5 → 2/5 |
+| **All nine** | **28/45 (62%) → 36/45 (80%)** | **33/45 (73%) → 38/45 (84%)** |
+| **Average turns** | 1.67 | 1.42 |
+
+- **The overall difference is too small to rank the models.** It could be chance (Fisher's exact test, p = 0.37 for Pass@1), and DeepSeek's runs are close to repeats of each other, so five of them carry less information than five Gemini runs.
+- **DeepSeek repaired every execution error and no geometry error.** All 5 retries after a traceback passed. All 14 retries after a geometry failure returned a part with the same measurements.
+- **Its failures are consistent.** On the sensor enclosure it drills through both walls instead of one, using the "through the whole part" pattern from the skill prompt. On the V-block it centers the clamp groove cutters on the wrong X position.
+- The prompt was tuned on Gemini failures, which may favor Gemini.
+
 ### Data and checks
 
-Raw results are in `results/eval_report_<set>_*.json`:
+Raw results are in `results/eval_report_<set>_*.json`. The Gemini column above combines `v3_dev`, the motor plate from `v3_heldout`, and `v3_vblock`.
 
 | Set | Prompt | Tasks |
 | :--- | :---: | :--- |
@@ -109,8 +132,9 @@ Raw results are in `results/eval_report_<set>_*.json`:
 | `v3_dev` | v3 | first six, pillow block |
 | `v3_heldout`, `v2_heldout_b` | v3, v2 | motor plate; V-block with the old wording (excluded above) |
 | `v3_vblock`, `v2_vblock` | v3, v2 | V-block |
+| `deepseek-flash_none` | v3 | all nine, with DeepSeek |
 
-All 304 exported parts in these sets were also compared with separately written reference solids by volume overlap, and every verdict matched.
+All 363 exported parts in these sets were also compared with separately written reference solids by volume overlap, and every verdict matched.
 
 This README once reported 3/6 and 5/6 as evidence of a gain from self-repair. Those figures are withdrawn: they came from a single run and a weaker verifier that accepted four wrong parts.
 
