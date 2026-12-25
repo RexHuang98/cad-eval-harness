@@ -2,30 +2,17 @@ import argparse
 import hashlib
 import json
 import os
+import re
 import sys
 from concurrent.futures import ProcessPoolExecutor, as_completed
 from dataclasses import dataclass
 from pathlib import Path
 
-from dotenv import load_dotenv
-from google import genai
-from google.genai import types
-
 from evaluator import evaluate_code
+from providers import MAX_OUTPUT_TOKENS, PROVIDERS, make_client, start_chat
 
-MODEL_NAME = "gemini-3.5-flash-lite"
 MAX_TURNS = 3
 MAX_PARALLEL_RUNS = 5
-
-
-def make_client() -> genai.Client:
-    load_dotenv()
-    api_key = os.getenv("GEMINI_API_KEY")
-    if not api_key:
-        raise ValueError("Missing GEMINI_API_KEY in .env file!")
-    # 并行运行时可能触发限流 (429)，由 SDK 做指数退避重试
-    retry = types.HttpRetryOptions(attempts=8, initial_delay=2.0, max_delay=60.0)
-    return genai.Client(api_key=api_key, http_options=types.HttpOptions(retry_options=retry))
 
 
 def retry_prompt(diagnostics: str, feedback: bool) -> str:
@@ -44,6 +31,9 @@ class RunConfig:
     prompt_file: str = "skill_prompt.md"
     split: str = "all"
     tasks: tuple[str, ...] = ()
+    provider: str = "gemini"
+    model: str = PROVIDERS["gemini"].default_model
+    thinking: str | None = None  # None 表示用厂商的默认级别
 
 
 def run_once(client, step_prefix: str = "", label: str = "", cfg: RunConfig = RunConfig()) -> list[dict]:
@@ -59,13 +49,7 @@ def run_once(client, step_prefix: str = "", label: str = "", cfg: RunConfig = Ru
         task_id = task["task_id"]
 
         # 为每道题开启独立多轮对话，方便把报错/诊断喂回给模型自修复
-        chat = client.chats.create(
-            model=MODEL_NAME,
-            config=types.GenerateContentConfig(
-                system_instruction=system_prompt,
-                temperature=0.0,
-            ),
-        )
+        chat = start_chat(client, cfg.provider, cfg.model, system_prompt, cfg.thinking)
 
         record = {
             "task_id": task_id,
@@ -78,9 +62,9 @@ def run_once(client, step_prefix: str = "", label: str = "", cfg: RunConfig = Ru
         current_prompt = task["prompt"]
 
         for turn in range(1, MAX_TURNS + 1):
-            llm_output = chat.send_message(current_prompt).text or ""
+            reply = chat.send(current_prompt)
             eval_res = evaluate_code(
-                llm_output,
+                reply.text,
                 task["ground_truth"],
                 save_step_to=f"results/{step_prefix}{task_id}_turn{turn}.step",
             )
@@ -88,12 +72,21 @@ def run_once(client, step_prefix: str = "", label: str = "", cfg: RunConfig = Ru
             status = "PASS" if eval_res["overall_pass"] else "FAIL"
             print(
                 f"{label}{task_id} [Turn {turn}/{MAX_TURNS}] {status} | L1:{eval_res['l1_exec_pass']} "
-                f"L2:{eval_res['l2_geom_valid']} L3:{eval_res['l3_dim_pass']}",
+                f"L2:{eval_res['l2_geom_valid']} L3:{eval_res['l3_dim_pass']}"
+                f"{' | OUTPUT TRUNCATED' if reply.truncated else ''}",
                 flush=True,
             )
 
             record["turns_used"] = turn
-            record["history"].append({"turn": turn, "eval": eval_res, "llm_output": llm_output})
+            record["history"].append({
+                "turn": turn,
+                "eval": eval_res,
+                "llm_output": reply.text,
+                "finish_reason": reply.finish_reason,
+                "input_tokens": reply.input_tokens,
+                "output_tokens": reply.output_tokens,
+                "thinking_tokens": reply.thinking_tokens,
+            })
 
             if eval_res["overall_pass"]:
                 record["pass_at_1"] = turn == 1
@@ -114,7 +107,7 @@ def write_json(path: Path, data) -> None:
 
 def run_and_save(tag: str, i: int, cfg: RunConfig) -> list[dict]:
     """重复运行中的一次。跑完立即写盘，其他运行出错也不会丢失结果。"""
-    records = run_once(make_client(), f"{tag}_run{i}_", f"[run {i}] ", cfg)
+    records = run_once(make_client(cfg.provider), f"{tag}_run{i}_", f"[run {i}] ", cfg)
     write_json(Path(f"results/eval_report_{tag}_run{i}.json"), records)
     return records
 
@@ -140,9 +133,17 @@ def summarize(runs: dict[int, list[dict]], requested: int, cfg: RunConfig = RunC
             t["pass_at_k"] += r["pass_at_k"]
             t["recovered"] += r["pass_at_k"] and not r["pass_at_1"]
 
+    records = [r for i in runs for r in runs[i]]
+    turns = [h for r in records for h in r["history"]]
+    spec = PROVIDERS[cfg.provider]
+
     return {
-        "model": MODEL_NAME,
+        "provider": cfg.provider,
+        "model": cfg.model,
+        "thinking": cfg.thinking or f"{spec.default_thinking} (default)",
+        "temperature": spec.temperature,
         "max_turns": MAX_TURNS,
+        "max_output_tokens": MAX_OUTPUT_TOKENS if spec.limit_param else None,
         "diagnostic_feedback": cfg.feedback,
         "split": cfg.split,
         "prompt_file": cfg.prompt_file,
@@ -157,6 +158,10 @@ def summarize(runs: dict[int, list[dict]], requested: int, cfg: RunConfig = RunC
         # 首轮失败的题里，后续轮次修好了几次：比较有无反馈时不受首轮波动影响
         "first_attempt_failures": sum(len(runs[i]) for i in runs) - sum(p1),
         "recovered": sum(t["recovered"] for t in tasks.values()),
+        "avg_turns": round(len(turns) / len(records), 2),
+        "api_calls": len(turns),
+        "truncated_replies": sum(h["finish_reason"].lower() in ("length", "max_tokens") for h in turns),
+        "tokens": {k: sum(h[f"{k}_tokens"] for h in turns) for k in ("input", "output", "thinking")},
         "tasks": tasks,
     }
 
@@ -164,20 +169,24 @@ def summarize(runs: dict[int, list[dict]], requested: int, cfg: RunConfig = RunC
 def print_summary(s: dict) -> None:
     n, runs = s["num_tasks"], len(s["runs_completed"])
     print("\n" + "=" * 60)
-    print(f"SUMMARY ({s['model']}, {runs} run(s), diagnostic feedback: {'on' if s['diagnostic_feedback'] else 'OFF'})")
+    print(f"SUMMARY ({s['model']}, thinking: {s['thinking']}, {runs} run(s), diagnostic feedback: {'on' if s['diagnostic_feedback'] else 'OFF'})")
     for name, key in (("Pass@1", "pass_at_1"), (f"Pass@{s['max_turns']}", "pass_at_k")):
         v = s[key]
         print(f"  {name}: mean {v['mean']}/{n} ({v['mean'] / n * 100:.1f}%), "
               f"range {v['min']}-{v['max']}, per run {v['per_run']}")
     print(f"  Recovered after a failed first attempt: {s['recovered']}/{s['first_attempt_failures']}")
+    t = s["tokens"]
+    print(f"  {s['api_calls']} API calls, tokens: {t['input']:,} in, {t['output']:,} out ({t['thinking']:,} thinking)")
+    if s["truncated_replies"]:
+        print(f"  WARNING: {s['truncated_replies']} replies hit the output limit and count as failures")
     for task_id, t in s["tasks"].items():
         print(f"    {task_id:26s} Pass@1 {t['pass_at_1']}/{runs}   Pass@{s['max_turns']} {t['pass_at_k']}/{runs}")
     print("=" * 60)
 
 
-def run_repeats(tag: str, repeats: int, cfg: RunConfig) -> None:
+def run_repeats(tag: str, repeats: int, cfg: RunConfig, parallel: int = MAX_PARALLEL_RUNS) -> None:
     runs, errors = {}, {}
-    with ProcessPoolExecutor(max_workers=min(repeats, MAX_PARALLEL_RUNS)) as pool:
+    with ProcessPoolExecutor(max_workers=min(repeats, parallel)) as pool:
         futures = {pool.submit(run_and_save, tag, i, cfg): i for i in range(1, repeats + 1)}
         for fut in as_completed(futures):
             i = futures[fut]
@@ -199,28 +208,47 @@ def run_repeats(tag: str, repeats: int, cfg: RunConfig) -> None:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Run the CAD benchmark with self-repair.")
+    parser.add_argument("--provider", choices=list(PROVIDERS), default="gemini")
+    parser.add_argument("--model", help="model name (default: the provider's entry in providers.py)")
+    parser.add_argument("--thinking", metavar="LEVEL",
+                        help="thinking level (default: whatever the provider uses); "
+                             + "; ".join(f"{k}: {'/'.join(p.thinking_levels)}" for k, p in PROVIDERS.items()))
     parser.add_argument("--repeats", type=int, default=1, help="independent runs of the whole benchmark")
+    parser.add_argument("--parallel", type=int, default=MAX_PARALLEL_RUNS,
+                        help="how many repeats run at once; lower it if the account has tight rate limits")
     parser.add_argument("--no-feedback", action="store_true",
                         help="control: retry without telling the model what went wrong")
     parser.add_argument("--prompt-file", default="skill_prompt.md", help="system prompt to use")
     parser.add_argument("--split", choices=["all", "dev", "heldout"], default="all",
                         help="dev: tasks used to write the prompt; heldout: tasks it has never been tuned on")
     parser.add_argument("--tasks", nargs="+", default=[], metavar="TASK_ID", help="run only these tasks")
-    parser.add_argument("--tag", help="name for the result files (default: 'repeat' or 'no_feedback')")
+    parser.add_argument("--tag", help="name for the result files (default: built from the model and settings)")
     args = parser.parse_args()
     if args.repeats < 1:
         parser.error("--repeats must be at least 1")
+    if args.parallel < 1:
+        parser.error("--parallel must be at least 1")
+    spec = PROVIDERS[args.provider]
+    if args.thinking and args.thinking not in spec.thinking_levels:
+        parser.error(f"--thinking for {args.provider} must be one of: {', '.join(spec.thinking_levels)}")
 
-    cfg = RunConfig(not args.no_feedback, args.prompt_file, args.split, tuple(args.tasks))
+    cfg = RunConfig(not args.no_feedback, args.prompt_file, args.split, tuple(args.tasks),
+                    args.provider, args.model or spec.default_model, args.thinking)
 
     os.makedirs("results", exist_ok=True)
-    print(f"=== CAD Eval Harness | Model: {MODEL_NAME} | Max Turns: {MAX_TURNS} | Repeats: {args.repeats} ===\n")
+    print(f"=== CAD Eval Harness | Model: {cfg.model} | Max Turns: {MAX_TURNS} | Repeats: {args.repeats} ===\n")
 
-    if args.repeats > 1 or args.tag or args.no_feedback:
-        tag = args.tag or ("no_feedback" if args.no_feedback else "repeat")
-        run_repeats(tag, args.repeats, cfg)
+    # 换了模型或思考级别时，默认文件名要能区分，避免覆盖其他模型的结果
+    variant = "_".join(filter(None, [
+        re.sub(r"[^\w.-]+", "-", cfg.model) if args.model or args.thinking or args.provider != "gemini" else "",
+        cfg.thinking,
+    ]))
+    if args.repeats > 1 or args.tag or args.no_feedback or variant:
+        kind = "no_feedback" if args.no_feedback else ("" if variant else "repeat")
+        tag = args.tag or "_".join(filter(None, [variant, kind]))
+        run_repeats(tag, args.repeats, cfg, args.parallel)
     else:
-        records = run_once(make_client(), cfg=cfg)
+        records = run_once(make_client(cfg.provider), cfg=cfg)
         write_json(Path("results/eval_report.json"), records)
         print_summary(summarize({1: records}, 1, cfg))
         print("Detailed logs saved to: results/eval_report.json")

@@ -137,7 +137,7 @@ Still present with v2:
 ```bash
 conda create -n cad_eval python=3.10 -y
 conda activate cad_eval
-pip install cadquery google-genai python-dotenv
+pip install cadquery google-genai openai python-dotenv
 
 # 1. Generate deterministic ground truth
 python build_benchmark.py
@@ -160,3 +160,30 @@ python run_harness.py --repeats 5 --tasks hard_04_v_block --prompt-file prompts/
 # Re-score saved model outputs after a verifier change (no API calls)
 python rescore.py
 ```
+
+### Comparing models
+
+Gemini, DeepSeek and Kimi (Moonshot) are supported. Add the keys you need to `.env`:
+
+```bash
+GEMINI_API_KEY=...
+DEEPSEEK_API_KEY=...
+MOONSHOT_API_KEY=...
+# Only for keys from the mainland China platform (platform.kimi.com)
+MOONSHOT_BASE_URL=https://api.moonshot.cn/v1
+```
+
+```bash
+python run_harness.py --provider gemini   --thinking minimal --repeats 5
+python run_harness.py --provider deepseek --thinking none    --repeats 5
+python run_harness.py --provider moonshot --thinking low     --repeats 5 --parallel 2
+
+# Build a Markdown table from the saved summaries (no API calls)
+python compare_models.py gemini-3.5-flash-lite_minimal deepseek-flash_none kimi-k3.1-pro_low
+```
+
+- The table is refused if the runs used different tasks, prompts, feedback settings or turn limits.
+- **Thinking levels are not equivalent across vendors.** Kimi K3 models cannot turn thinking off, so the level is saved with every result and shown in the table.
+- Kimi K3 models only run at temperature 1.0. The other models are sent temperature 0, which DeepSeek ignores when thinking is on.
+- DeepSeek and Kimi replies are capped at 32,768 output tokens, thinking included. A reply cut off there counts as a failure and is reported separately.
+- Other OpenAI-compatible services can be added with one entry in `providers.py`.

@@ -132,9 +132,12 @@ def evaluate_code(
 
         # ---------------- L1: 隔离执行检查 ----------------
         try:
+            # 模型生成的代码不可信，不把 API key 等敏感环境变量传给它
+            env = {k: v for k, v in os.environ.items() if not re.search(r"KEY|TOKEN|SECRET|PASSWORD", k, re.I)}
             proc = subprocess.run(
                 [sys.executable, str(script_path)],
                 cwd=tmpdir,
+                env=env,
                 capture_output=True,
                 text=True,
                 timeout=timeout_sec,
