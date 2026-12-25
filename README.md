@@ -25,6 +25,10 @@ flowchart LR
     G -->|Max 3 Turns| C
 ```
 
+The same workflow in more detail, in Chinese:
+
+![CAD-Eval-Harness 中文工作流程图](docs/workflow.png)
+
 Each script runs in a separate process with a timeout and must pass three levels:
 
 * **L1 (Execution):** The script finishes without errors and exports a `.step` file.
@@ -231,6 +235,7 @@ python compare_models.py gemini-3.5-flash-lite_minimal deepseek-flash_none kimi-
 | `compare_models.py` | Markdown comparison table from saved summaries |
 | `rescore.py` | Re-grades saved outputs |
 | `results/` | Raw model outputs, verdicts and summaries |
+| `docs/` | Workflow diagram used in this README |
 
 ## Data and Checks
 
