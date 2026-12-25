@@ -172,6 +172,14 @@ def evaluate_code(
             )
             return result
 
+        # OCCT 会把压扁的零体积实体（如旋转轴写错）也判为 valid，需单独拦截
+        if solid.Volume() < 1e-6:
+            result["feedback"] = (
+                "Geometry Check Failed: The generated solid has zero volume (it is flat). "
+                "Check the extrude direction, or the revolve axis: axis points are in local workplane coordinates."
+            )
+            return result
+
         result["l2_geom_valid"] = True
 
         # ---------------- L3: 尺寸、体积、面数、质心与惯性检查 ----------------
@@ -261,6 +269,9 @@ result = cq.Workplane("XY").circle(25).circle(15).extrude(30).faces(">Z").edges(
     ("runtime crash", "easy_01_hollow_cylinder", """
 result = cq.Workplane("XY").circle(25).circle(15).extrude(20).faces(">Z").edges().chamfer(99)
 """, False, "Execution Failed"),
+    ("flat zero-volume solid", "medium_02_stepped_flange", """
+result = cq.Workplane("XZ").rect(40, 8, centered=False).revolve(360, (0, 0, 0), (0, 0, 1))
+""", False, "zero volume"),
     # 几何正确，但整体旋转并平移：必须仍然通过
     ("rotated and moved", "medium_01_l_bracket", """
 r = cq.Workplane("XY").box(60, 40, 6, centered=(True, True, False))
