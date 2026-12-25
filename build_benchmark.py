@@ -1,3 +1,8 @@
+"""定义题目和标准参考模型，测量后写入 tasks.json。
+
+每个参考模型的体积都要与手工推导的公式一致，否则断言失败。
+用法: python build_benchmark.py [--show]
+"""
 import json
 import sys
 from math import pi

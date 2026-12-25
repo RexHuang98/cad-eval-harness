@@ -1,3 +1,7 @@
+"""多轮自修复评测：出题、验证、把诊断反馈给模型，最多 MAX_TURNS 轮，并汇总多次重复运行。
+
+用法见 python run_harness.py --help 和 README。
+"""
 import argparse
 import hashlib
 import json

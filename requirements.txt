@@ -1,0 +1,9 @@
+# Versions used for the published results (Python 3.10)
+cadquery==2.7.0
+numpy==2.2.6
+google-genai==2.33.0
+openai==3.76.1
+python-dotenv==1.2.4
+
+# Optional: only for "python build_benchmark.py --show"
+# ocp_vscode==4.4.0

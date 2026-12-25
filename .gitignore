@@ -1,8 +1,7 @@
-@"
 __pycache__/
 *.pyc
 .env
+AGENT.md
 results/*.step
 results/*.stl
 test_*.step
-"@ | Out-File -Encoding utf8 .gitignore

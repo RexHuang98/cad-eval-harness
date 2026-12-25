@@ -1,3 +1,7 @@
+"""确定性验证器：在子进程里执行模型生成的 CadQuery 代码，再按 L1（执行）/ L2（拓扑）/ L3（几何）判定。
+
+直接运行 python evaluator.py 会用已知的正确和错误零件做自检。
+"""
 import os
 import re
 import sys
