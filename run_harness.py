@@ -27,7 +27,17 @@ def make_client() -> genai.Client:
     return genai.Client(api_key=api_key, http_options=types.HttpOptions(retry_options=retry))
 
 
-def run_once(client, step_prefix: str = "", label: str = "") -> list[dict]:
+def retry_prompt(diagnostics: str, feedback: bool) -> str:
+    """失败后的下一轮提示。对照组 (feedback=False) 只去掉诊断内容，其余文字完全相同。"""
+    details = f"{diagnostics}\n\n" if feedback else ""
+    return (
+        f"Your previous CAD script failed automated verification:\n\n"
+        f"{details}"
+        f"Please fix the issue and output the complete, corrected Python script."
+    )
+
+
+def run_once(client, step_prefix: str = "", label: str = "", feedback: bool = True) -> list[dict]:
     """完整跑一遍所有题目，返回每题的记录。"""
     system_prompt = Path("skill_prompt.md").read_text(encoding="utf-8")
     tasks = json.loads(Path("tasks.json").read_text(encoding="utf-8"))
@@ -79,11 +89,7 @@ def run_once(client, step_prefix: str = "", label: str = "") -> list[dict]:
                 break
 
             # 失败：把确定性诊断反馈作为下一轮输入，触发自修复
-            current_prompt = (
-                f"Your previous CAD script failed automated verification:\n\n"
-                f"{eval_res['feedback']}\n\n"
-                f"Please fix the issue and output the complete, corrected Python script."
-            )
+            current_prompt = retry_prompt(eval_res["feedback"], feedback)
 
         records.append(record)
 
@@ -94,14 +100,14 @@ def write_json(path: Path, data) -> None:
     path.write_text(json.dumps(data, indent=2, ensure_ascii=False), encoding="utf-8")
 
 
-def run_and_save(tag: str, i: int) -> list[dict]:
+def run_and_save(tag: str, i: int, feedback: bool) -> list[dict]:
     """重复运行中的一次。跑完立即写盘，其他运行出错也不会丢失结果。"""
-    records = run_once(make_client(), step_prefix=f"{tag}_run{i}_", label=f"[run {i}] ")
+    records = run_once(make_client(), f"{tag}_run{i}_", f"[run {i}] ", feedback)
     write_json(Path(f"results/eval_report_{tag}_run{i}.json"), records)
     return records
 
 
-def summarize(runs: dict[int, list[dict]], requested: int) -> dict:
+def summarize(runs: dict[int, list[dict]], requested: int, feedback: bool = True) -> dict:
     """汇总多次运行：每次的通过数、平均值与范围，以及每道题的通过次数。"""
     p1 = [sum(r["pass_at_1"] for r in runs[i]) for i in sorted(runs)]
     pk = [sum(r["pass_at_k"] for r in runs[i]) for i in sorted(runs)]
@@ -117,13 +123,15 @@ def summarize(runs: dict[int, list[dict]], requested: int) -> dict:
     tasks = {}
     for i in sorted(runs):
         for r in runs[i]:
-            t = tasks.setdefault(r["task_id"], {"pass_at_1": 0, "pass_at_k": 0})
+            t = tasks.setdefault(r["task_id"], {"pass_at_1": 0, "pass_at_k": 0, "recovered": 0})
             t["pass_at_1"] += r["pass_at_1"]
             t["pass_at_k"] += r["pass_at_k"]
+            t["recovered"] += r["pass_at_k"] and not r["pass_at_1"]
 
     return {
         "model": MODEL_NAME,
         "max_turns": MAX_TURNS,
+        "diagnostic_feedback": feedback,
         # 用来确认两组结果用的是不是同一份 prompt / 题目
         "skill_prompt_sha256": hashlib.sha256(Path("skill_prompt.md").read_text(encoding="utf-8").encode()).hexdigest(),
         "tasks_sha256": hashlib.sha256(Path("tasks.json").read_text(encoding="utf-8").encode()).hexdigest(),
@@ -132,6 +140,9 @@ def summarize(runs: dict[int, list[dict]], requested: int) -> dict:
         "num_tasks": len(tasks),
         "pass_at_1": stats(p1),
         "pass_at_k": stats(pk),
+        # 首轮失败的题里，后续轮次修好了几次：比较有无反馈时不受首轮波动影响
+        "first_attempt_failures": sum(len(runs[i]) for i in runs) - sum(p1),
+        "recovered": sum(t["recovered"] for t in tasks.values()),
         "tasks": tasks,
     }
 
@@ -139,20 +150,21 @@ def summarize(runs: dict[int, list[dict]], requested: int) -> dict:
 def print_summary(s: dict) -> None:
     n, runs = s["num_tasks"], len(s["runs_completed"])
     print("\n" + "=" * 60)
-    print(f"SUMMARY ({s['model']}, {runs} run(s))")
+    print(f"SUMMARY ({s['model']}, {runs} run(s), diagnostic feedback: {'on' if s['diagnostic_feedback'] else 'OFF'})")
     for name, key in (("Pass@1", "pass_at_1"), (f"Pass@{s['max_turns']}", "pass_at_k")):
         v = s[key]
         print(f"  {name}: mean {v['mean']}/{n} ({v['mean'] / n * 100:.1f}%), "
               f"range {v['min']}-{v['max']}, per run {v['per_run']}")
+    print(f"  Recovered after a failed first attempt: {s['recovered']}/{s['first_attempt_failures']}")
     for task_id, t in s["tasks"].items():
         print(f"    {task_id:26s} Pass@1 {t['pass_at_1']}/{runs}   Pass@{s['max_turns']} {t['pass_at_k']}/{runs}")
     print("=" * 60)
 
 
-def run_repeats(tag: str, repeats: int) -> None:
+def run_repeats(tag: str, repeats: int, feedback: bool = True) -> None:
     runs, errors = {}, {}
     with ProcessPoolExecutor(max_workers=min(repeats, MAX_PARALLEL_RUNS)) as pool:
-        futures = {pool.submit(run_and_save, tag, i): i for i in range(1, repeats + 1)}
+        futures = {pool.submit(run_and_save, tag, i, feedback): i for i in range(1, repeats + 1)}
         for fut in as_completed(futures):
             i = futures[fut]
             try:
@@ -162,7 +174,7 @@ def run_repeats(tag: str, repeats: int) -> None:
                 print(f"[run {i}] ABORTED: {errors[i]}", flush=True)
 
     if runs:
-        summary = summarize(runs, repeats)
+        summary = summarize(runs, repeats, feedback)
         path = Path(f"results/eval_report_{tag}_summary.json")
         write_json(path, summary)
         print_summary(summary)
@@ -174,7 +186,9 @@ def run_repeats(tag: str, repeats: int) -> None:
 def main() -> None:
     parser = argparse.ArgumentParser(description="Run the CAD benchmark with self-repair.")
     parser.add_argument("--repeats", type=int, default=1, help="independent runs of the whole benchmark")
-    parser.add_argument("--tag", default="repeat", help="name for the result files when --repeats > 1")
+    parser.add_argument("--no-feedback", action="store_true",
+                        help="control: retry without telling the model what went wrong")
+    parser.add_argument("--tag", help="name for the result files (default: 'repeat' or 'no_feedback')")
     args = parser.parse_args()
     if args.repeats < 1:
         parser.error("--repeats must be at least 1")
@@ -182,8 +196,9 @@ def main() -> None:
     os.makedirs("results", exist_ok=True)
     print(f"=== CAD Eval Harness | Model: {MODEL_NAME} | Max Turns: {MAX_TURNS} | Repeats: {args.repeats} ===\n")
 
-    if args.repeats > 1:
-        run_repeats(args.tag, args.repeats)
+    if args.repeats > 1 or args.tag or args.no_feedback:
+        tag = args.tag or ("no_feedback" if args.no_feedback else "repeat")
+        run_repeats(tag, args.repeats, feedback=not args.no_feedback)
     else:
         records = run_once(make_client())
         write_json(Path("results/eval_report.json"), records)

@@ -1,0 +1,408 @@
+[
+  {
+    "task_id": "easy_01_hollow_cylinder",
+    "difficulty": "Easy",
+    "pass_at_1": true,
+    "pass_at_k": true,
+    "turns_used": 1,
+    "history": [
+      {
+        "turn": 1,
+        "eval": {
+          "l1_exec_pass": true,
+          "l2_geom_valid": true,
+          "l3_dim_pass": true,
+          "overall_pass": true,
+          "pred_bbox_sorted_mm": [
+            20.0,
+            50.0,
+            50.0
+          ],
+          "pred_volume_mm3": 24630.086,
+          "bbox_max_err_pct": 0.0,
+          "volume_err_pct": 0.0,
+          "pred_num_faces": 6,
+          "pred_com_offset_mm": [
+            0.1905,
+            0.0,
+            0.0
+          ],
+          "com_err_mm": 0.0,
+          "pred_gyration_radii_mm": [
+            15.6323,
+            15.6323,
+            20.5997
+          ],
+          "gyration_err_mm": 0.0,
+          "feedback": "PASS: All execution, geometry, and dimensional checks succeeded."
+        },
+        "llm_output": "```python\nimport cadquery as cq\n\n# Define dimensions\nouter_diam = 50.0\ninner_diam = 30.0\nheight = 20.0\nchamfer_size = 2.0\n\n# Create the hollow cylinder (ring)\n# Using a cylinder centered on the XY plane with Z starting at 0\nouter_cylinder = cq.Workplane(\"XY\", origin=(0, 0, 0)).cylinder(height, outer_diam / 2.0)\ninner_cylinder = cq.Workplane(\"XY\", origin=(0, 0, 0)).cylinder(height, inner_diam / 2.0)\n\n# Subtract inner cylinder from outer to make it hollow\nring = outer_cylinder.cut(inner_cylinder)\n\n# Apply 2 mm chamfer to the inner and outer circular edges on the top face\n# The top face is at Z = height. We select circular edges on that face.\nresult = ring.faces(f\">Z\").edges().chamfer(chamfer_size)\n\n# Export the final solid to \"output.step\"\ncq.exporters.export(result, \"output.step\")\n```"
+      }
+    ]
+  },
+  {
+    "task_id": "easy_02_mounting_plate",
+    "difficulty": "Easy",
+    "pass_at_1": false,
+    "pass_at_k": true,
+    "turns_used": 3,
+    "history": [
+      {
+        "turn": 1,
+        "eval": {
+          "l1_exec_pass": false,
+          "l2_geom_valid": false,
+          "l3_dim_pass": false,
+          "overall_pass": false,
+          "pred_bbox_sorted_mm": null,
+          "pred_volume_mm3": null,
+          "bbox_max_err_pct": null,
+          "volume_err_pct": null,
+          "pred_num_faces": null,
+          "pred_com_offset_mm": null,
+          "com_err_mm": null,
+          "pred_gyration_radii_mm": null,
+          "gyration_err_mm": null,
+          "feedback": "Execution Failed (Python Error):\nTraceback (most recent call last):\n  File \"C:\\Users\\yunqi\\AppData\\Local\\Temp\\tmpft3pq7t6\\gen_part.py\", line 19, in <module>\n    plate = plate.faces(\">Z\").workplane().circle(center_hole_dia / 2.0).cutThroughAll()\nAttributeError: 'Workplane' object has no attribute 'cutThroughAll'. Did you mean: 'cutThruAll'?\nPlease fix the code and ensure it runs without errors."
+        },
+        "llm_output": "```python\nimport cadquery as cq\n\n# Define dimensions\nlength = 80.0\nwidth = 50.0\nthickness = 8.0\n\ncenter_hole_dia = 20.0\ncorner_hole_dia = 6.0\n\n# Pattern spacing for corner holes\npattern_length = 60.0\npattern_width = 30.0\n\n# Create the base mounting plate (centered on XY plane, starting at Z=0)\nplate = cq.Workplane(\"XY\").box(length, width, thickness, centered=(True, True, False))\n\n# Create the central through-hole\nplate = plate.faces(\">Z\").workplane().circle(center_hole_dia / 2.0).cutThroughAll()\n\n# Create the four corner through-holes in a centered rectangular pattern\nhx = pattern_length / 2.0\nhy = pattern_width / 2.0\n\ncorner_points = [\n    (hx, hy),\n    (-hx, hy),\n    (-hx, -hy),\n    (hx, -hy)\n]\n\nplate = (\n    plate.faces(\">Z\")\n    .workplane()\n    .pushPoints(corner_points)\n    .circle(corner_hole_dia / 2.0)\n    .cutThroughAll()\n)\n\n# Optional: Add a slight fillet to the top edges of the plate for a clean design (safe radius)\n# Ensure radius is less than thickness (8 mm -> use 1 mm)\nresult = plate.edges(\">Z and not Z[0]\").fillet(1.0)\n\n# Export the final solid strictly to \"output.step\"\ncq.exporters.export(result, \"output.step\")\n```"
+      },
+      {
+        "turn": 2,
+        "eval": {
+          "l1_exec_pass": false,
+          "l2_geom_valid": false,
+          "l3_dim_pass": false,
+          "overall_pass": false,
+          "pred_bbox_sorted_mm": null,
+          "pred_volume_mm3": null,
+          "bbox_max_err_pct": null,
+          "volume_err_pct": null,
+          "pred_num_faces": null,
+          "pred_com_offset_mm": null,
+          "com_err_mm": null,
+          "pred_gyration_radii_mm": null,
+          "gyration_err_mm": null,
+          "feedback": "Execution Failed (Python Error):\nTraceback (most recent call last):\n  File \"C:\\Users\\yunqi\\AppData\\Local\\Temp\\tmp64oi677z\\gen_part.py\", line 24, in <module>\n    .cutThroughAll()\nAttributeError: 'Workplane' object has no attribute 'cutThroughAll'. Did you mean: 'cutThruAll'?\nPlease fix the code and ensure it runs without errors."
+        },
+        "llm_output": "```python\nimport cadquery as cq\n\n# Define dimensions\nlength = 80.0\nwidth = 50.0\nthickness = 8.0\n\ncenter_hole_dia = 20.0\ncorner_hole_dia = 6.0\n\n# Pattern spacing for corner holes\npattern_length = 60.0\npattern_width = 30.0\n\n# Create the base mounting plate (centered on XY plane, starting at Z=0)\n# Using a simple box without complex edge selection for filleting to avoid topological failures\nresult = (\n    cq.Workplane(\"XY\")\n    .box(length, width, thickness, centered=(True, True, False))\n    # Cut central through-hole\n    .faces(\">Z\")\n    .workplane()\n    .circle(center_hole_dia / 2.0)\n    .cutThroughAll()\n)\n\n# Create the four corner through-holes in a centered rectangular pattern\nhx = pattern_length / 2.0\nhy = pattern_width / 2.0\n\ncorner_points = [\n    (hx, hy),\n    (-hx, hy),\n    (-hx, -hy),\n    (hx, -hy)\n]\n\nresult = (\n    result.faces(\">Z\")\n    .workplane()\n    .pushPoints(corner_points)\n    .circle(corner_hole_dia / 2.0)\n    .cutThroughAll()\n)\n\n# Export the final solid strictly to \"output.step\"\ncq.exporters.export(result, \"output.step\")\n```"
+      },
+      {
+        "turn": 3,
+        "eval": {
+          "l1_exec_pass": true,
+          "l2_geom_valid": true,
+          "l3_dim_pass": true,
+          "overall_pass": true,
+          "pred_bbox_sorted_mm": [
+            8.0,
+            50.0,
+            80.0
+          ],
+          "pred_volume_mm3": 28581.947,
+          "bbox_max_err_pct": 0.0,
+          "volume_err_pct": 0.0,
+          "pred_num_faces": 11,
+          "pred_com_offset_mm": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "com_err_mm": 0.0,
+          "pred_gyration_radii_mm": [
+            15.139,
+            23.91,
+            28.1107
+          ],
+          "gyration_err_mm": 0.0,
+          "feedback": "PASS: All execution, geometry, and dimensional checks succeeded."
+        },
+        "llm_output": "```python\nimport cadquery as cq\n\n# Define parameters for the rectangular mounting plate\nlength = 80.0\nwidth = 50.0\nthickness = 8.0\n\ncenter_hole_dia = 20.0\ncorner_hole_dia = 6.0\n\n# Pattern spacing for the 4 corner holes\npattern_length = 60.0\npattern_width = 30.0\n\n# Build the base plate starting at Z=0\n# Using centered=(True, True, False) places the origin at the center of the bottom face\nplate = cq.Workplane(\"XY\").box(length, width, thickness, centered=(True, True, False))\n\n# Cut the central through-hole\nplate = plate.faces(\">Z\").workplane().circle(center_hole_dia / 2.0).extrude(-thickness * 2, combine=False)\nresult = plate.cut(plate.vals()[-1]) # Alternatively, use standard cutThroughAll via a clean workplane\n\n# Re-approach using a robust workflow:\n# 1. Base solid\nresult = cq.Workplane(\"XY\").box(length, width, thickness, centered=(True, True, False))\n\n# 2. Central hole\nresult = result.faces(\">Z\").workplane().hole(center_hole_dia, depth=thickness * 2.0)\n\n# 3. Corner holes using point list\nhx = pattern_length / 2.0\nhy = pattern_width / 2.0\ncorner_points = [\n    (hx, hy),\n    (-hx, hy),\n    (-hx, -hy),\n    (hx, -hy)\n]\n\nresult = (\n    result.faces(\">Z\")\n    .workplane()\n    .pushPoints(corner_points)\n    .hole(corner_hole_dia, depth=thickness * 2.0)\n)\n\n# Export the final solid strictly to \"output.step\"\ncq.exporters.export(result, \"output.step\")\n```"
+      }
+    ]
+  },
+  {
+    "task_id": "medium_01_l_bracket",
+    "difficulty": "Medium",
+    "pass_at_1": false,
+    "pass_at_k": false,
+    "turns_used": 3,
+    "history": [
+      {
+        "turn": 1,
+        "eval": {
+          "l1_exec_pass": false,
+          "l2_geom_valid": false,
+          "l3_dim_pass": false,
+          "overall_pass": false,
+          "pred_bbox_sorted_mm": null,
+          "pred_volume_mm3": null,
+          "bbox_max_err_pct": null,
+          "volume_err_pct": null,
+          "pred_num_faces": null,
+          "pred_com_offset_mm": null,
+          "com_err_mm": null,
+          "pred_gyration_radii_mm": null,
+          "gyration_err_mm": null,
+          "feedback": "Execution Failed (Python Error):\nTraceback (most recent call last):\n  File \"C:\\Users\\yunqi\\AppData\\Local\\Temp\\tmprn1t0_62\\gen_part.py\", line 43, in <module>\n    bracket.workplane(plane=\"YZ\", origin=(0, 0, 30))\nTypeError: Workplane.workplane() got an unexpected keyword argument 'plane'\nPlease fix the code and ensure it runs without errors."
+        },
+        "llm_output": "```python\nimport cadquery as cq\n\n# 1. Base Plate\n# Dimensions: X = 60 mm (length), Y = 40 mm (width), Z = 6 mm (thickness)\n# Centered in Y, starting at X=0 (using corner reference or offset)\n# Let's build the base plate from X=0 to 60, Y=-20 to 20, Z=0 to 6\nbase_plate = (\n    cq.Workplane(\"XY\")\n    .box(60, 40, 6, centered=(False, True, False))\n)\n\n# 2. Vertical Wall\n# Thickness = 6 mm (X), Width = 40 mm (Y), Total Height = 50 mm (Z, from bottom)\n# It is flush with one 40 mm edge of the base. Since base goes from X=0 to 60,\n# let's make the vertical wall flush with the X=0 edge (outer face at X=0, extending to X=6).\n# Or flush with X=60. The prompt says: \"flush with one 40 mm edge of the base\".\n# Let's place it at X = 0 to 6, Y = -20 to 20, Z = 0 to 50.\nvertical_wall = (\n    cq.Workplane(\"XY\")\n    .box(6, 40, 50, centered=(False, True, False))\n)\n\n# Union the base plate and the vertical wall into a single solid\nbracket = base_plate.union(vertical_wall)\n\n# 3. Add two 5 mm diameter through-holes on the base plate\n# \"spaced 20 mm apart along Y, centered at 40 mm from the outer face of the vertical wall\"\n# Outer face of the vertical wall is at X = 0. So center X = 40.\n# Spaced 20 mm apart along Y means Y = -10 and Y = +10 (or similar symmetric spread).\n# Let's create a workplane on the top surface of the base plate (Z = 6)\nbracket = (\n    bracket.faces(\">Z\").workplane()\n    .pushPoints([(40, 10), (40, -10)])\n    .hole(5)\n)\n\n# 4. Add one 16 mm diameter through-hole on the vertical wall\n# \"centered along Y on the vertical wall, at a height of 30 mm from the bottom of the base\"\n# Outer face of the vertical wall is at X = 0, thickness is 6 mm in X.\n# We need to cut through the X-thickness (from X=0 to X=6) at Y=0, Z=30.\n# Let's use the YZ plane or a workplane offset from the YZ plane passing through the wall.\nbracket = (\n    bracket.workplane(plane=\"YZ\", origin=(0, 0, 30))\n    .center(0, 0) # Y=0, Z=30 relative to origin\n    .hole(16, depth=10) # depth=10 is more than the 6mm wall thickness to ensure a clean cut\n)\n\n# Export the final single solid to STEP\ncq.exporters.export(bracket, \"output.step\")\n```"
+      },
+      {
+        "turn": 2,
+        "eval": {
+          "l1_exec_pass": false,
+          "l2_geom_valid": false,
+          "l3_dim_pass": false,
+          "overall_pass": false,
+          "pred_bbox_sorted_mm": null,
+          "pred_volume_mm3": null,
+          "bbox_max_err_pct": null,
+          "volume_err_pct": null,
+          "pred_num_faces": null,
+          "pred_com_offset_mm": null,
+          "com_err_mm": null,
+          "pred_gyration_radii_mm": null,
+          "gyration_err_mm": null,
+          "feedback": "Execution Failed (Python Error):\n    cq.Workplane(\"YZ\")\n  File \"C:\\Users\\yunqi\\.conda\\envs\\cad_eval\\lib\\site-packages\\cadquery\\cq.py\", line 2976, in hole\n    return self.cutEach(lambda loc: h.moved(loc), True, clean)\n  File \"C:\\Users\\yunqi\\.conda\\envs\\cad_eval\\lib\\site-packages\\cadquery\\cq.py\", line 2799, in cutEach\n    ctxSolid = self.findSolid()\n  File \"C:\\Users\\yunqi\\.conda\\envs\\cad_eval\\lib\\site-packages\\cadquery\\cq.py\", line 746, in findSolid\n    raise ValueError(\nValueError: Cannot find a solid on the stack or in the parent chain\nPlease fix the code and ensure it runs without errors."
+        },
+        "llm_output": "```python\nimport cadquery as cq\n\n# Construct the L-shaped bracket using a combined sketch/extrude or precise box operations\n# Base plate: X from 0 to 60, Y from -20 to 20, Z from 0 to 6\nbase_plate = cq.Workplane(\"XY\").box(60, 40, 6, centered=(False, True, False))\n\n# Vertical wall: X from 0 to 6, Y from -20 to 20, Z from 0 to 50\nvertical_wall = cq.Workplane(\"XY\").box(6, 40, 50, centered=(False, True, False))\n\n# Union base and vertical wall to form the raw L-shape\nbracket = base_plate.union(vertical_wall)\n\n# Add two 5 mm diameter through-holes on the base plate\n# \"spaced 20 mm apart along Y, centered at 40 mm from the outer face of the vertical wall\"\n# Outer face is at X=0, so hole centers are at X=40. Y positions: -10 and 10.\n# We cut downwards from the top of the base plate (Z=6).\nbracket = (\n    bracket.faces(\">Z\")\n    .workplane()\n    .pushPoints([(40, 10), (40, -10)])\n    .hole(5, depth=20)  # depth 20 easily clears the 6mm base plate\n)\n\n# Add one 16 mm diameter through-hole on the vertical wall\n# \"centered along Y on the vertical wall, at a height of 30 mm from the bottom of the base\"\n# The outer face of the vertical wall is at X = 0, and it extends to X = 6.\n# We will use a workplane on the XZ plane (or YZ plane offset) to drill horizontally through the wall.\n# Let's use a workplane on the YZ plane at X = -1 (outside the wall) looking towards +X, or simply use the XZ plane with Y=0 offset.\nbracket = (\n    cq.Workplane(\"YZ\")\n    .workplane(offset=-3)  # offset along X to clear the wall (wall is X: 0 to 6)\n    .center(0, 30)         # Y=0 (centered along Y), Z=30 (height from bottom)\n    .hole(16, depth=15)    # depth 15 ensures it cuts entirely through the 6mm wall thickness\n)\n\n# Export the final single solid strictly to \"output.step\"\ncq.exporters.export(bracket, \"output.step\")\n```"
+      },
+      {
+        "turn": 3,
+        "eval": {
+          "l1_exec_pass": false,
+          "l2_geom_valid": false,
+          "l3_dim_pass": false,
+          "overall_pass": false,
+          "pred_bbox_sorted_mm": null,
+          "pred_volume_mm3": null,
+          "bbox_max_err_pct": null,
+          "volume_err_pct": null,
+          "pred_num_faces": null,
+          "pred_com_offset_mm": null,
+          "com_err_mm": null,
+          "pred_gyration_radii_mm": null,
+          "gyration_err_mm": null,
+          "feedback": "Execution Failed (Python Error):\n    cq.Workplane(\"YZ\")\n  File \"C:\\Users\\yunqi\\.conda\\envs\\cad_eval\\lib\\site-packages\\cadquery\\cq.py\", line 3064, in extrude\n    return self.cutBlind(until, clean, both, taper)\n  File \"C:\\Users\\yunqi\\.conda\\envs\\cad_eval\\lib\\site-packages\\cadquery\\cq.py\", line 3577, in cutBlind\n    solidRef = self.findSolid()\n  File \"C:\\Users\\yunqi\\.conda\\envs\\cad_eval\\lib\\site-packages\\cadquery\\cq.py\", line 746, in findSolid\n    raise ValueError(\nValueError: Cannot find a solid on the stack or in the parent chain\nPlease fix the code and ensure it runs without errors."
+        },
+        "llm_output": "```python\nimport cadquery as cq\n\n# Construct the L-shaped bracket as a single solid profile extruded along Y\n# Base: 60mm long (X), 6mm thick (Z)\n# Vertical wall: 6mm thick (X), 50mm high (Z)\n# Width in Y: 40 mm (from Y = -20 to Y = 20)\n\nprofile = (\n    cq.Workplane(\"XZ\")\n    .moveTo(0, 0)\n    .lineTo(60, 0)\n    .lineTo(60, 6)\n    .lineTo(6, 6)\n    .lineTo(6, 50)\n    .lineTo(0, 50)\n    .close()\n)\n\nbracket = profile.extrude(40, both=True)  # Extrude symmetrically across Y from -20 to 20\n\n# Add two 5 mm diameter through-holes on the base plate\n# \"spaced 20 mm apart along Y, centered at 40 mm from the outer face of the vertical wall\"\n# Outer face of the vertical wall is at X = 0. Center X = 40.\n# Spaced 20 mm apart along Y -> Y = -10 and Y = 10.\nbracket = (\n    bracket.faces(\">Z\")\n    .workplane()\n    .pushPoints([(40 - 30, 10), (40 - 30, -10)])  # Note: profile starts at X=0, but let's check coordinate system.\n    # Wait, the profile was extruded symmetrically. Let's use absolute coordinates relative to the bounding box or standard placement.\n)\n\n# Let's rebuild using explicit box operations and correct workplane mapping to avoid any coordinate confusion.\nbase_plate = cq.Workplane(\"XY\").box(60, 40, 6, centered=(False, True, False))\nvertical_wall = cq.Workplane(\"XY\").box(6, 40, 50, centered=(False, True, False))\nbracket = base_plate.union(vertical_wall)\n\n# Base plate holes:\n# Top face of base plate is at Z=6.\n# Outer face of vertical wall is at X=0.\n# Holes are at X = 40 from outer face -> X = 40.\n# Spaced 20 mm apart along Y -> Y = -10, Y = 10.\nbracket = (\n    bracket.faces(\">Z\")\n    .workplane()\n    .pushPoints([(40, 10), (40, -10)])\n    .hole(5)\n)\n\n# Vertical wall hole:\n# 16 mm diameter through-hole centered along Y (Y = 0) on the vertical wall,\n# at a height of 30 mm from the bottom of the base (Z = 30).\n# The wall spans X from 0 to 6. We can create a workplane on the YZ plane at X = 0 (or offset slightly outside)\n# and extrude a cut through the 6mm thickness.\nbracket = (\n    cq.Workplane(\"YZ\")\n    .workplane(offset=-5)  # Offset to the negative X side (outside the wall)\n    .moveTo(0, 30)         # Y = 0 (centered), Z = 30 (height)\n    .circle(8)             # 16 mm diameter -> radius 8\n    .extrude(20, combine=\"cut\")  # Cut through the wall\n)\n\n# Export the final solid strictly to \"output.step\"\ncq.exporters.export(bracket, \"output.step\")\n```"
+      }
+    ]
+  },
+  {
+    "task_id": "medium_02_stepped_flange",
+    "difficulty": "Medium",
+    "pass_at_1": true,
+    "pass_at_k": true,
+    "turns_used": 1,
+    "history": [
+      {
+        "turn": 1,
+        "eval": {
+          "l1_exec_pass": true,
+          "l2_geom_valid": true,
+          "l3_dim_pass": true,
+          "overall_pass": true,
+          "pred_bbox_sorted_mm": [
+            24.0,
+            80.0,
+            80.0
+          ],
+          "pred_volume_mm3": 51873.978,
+          "bbox_max_err_pct": 0.0,
+          "volume_err_pct": 0.0,
+          "pred_num_faces": 10,
+          "pred_com_offset_mm": [
+            4.5116,
+            0.0,
+            0.0
+          ],
+          "com_err_mm": 0.0,
+          "pred_gyration_radii_mm": [
+            19.4163,
+            19.4163,
+            25.9737
+          ],
+          "gyration_err_mm": 0.0,
+          "feedback": "PASS: All execution, geometry, and dimensional checks succeeded."
+        },
+        "llm_output": "```python\nimport cadquery as cq\n\n# 1. Base Disc\n# Outer diameter = 80 mm (radius = 40), thickness = 8 mm\n# Centered on XY plane with Z=0 at the bottom\nbase = cq.Workplane(\"XY\", origin=(0, 0, 0)).circle(40).extrude(8)\n\n# 2. Concentric Cylindrical Boss\n# Diameter = 40 mm (radius = 20), height = 16 mm\n# Built on top of the base disc (Z=8)\nboss = cq.Workplane(\"XY\", origin=(0, 0, 8)).circle(20).extrude(16)\n\n# Combine base and boss into a single solid\nflange = base.union(boss)\n\n# 3. Central Through-Bore\n# Diameter = 20 mm (radius = 10), passing through the entire part (height 24 mm)\nflange = flange.faces(\">Z\").workplane().hole(20, depth=24)\n\n# 4. Equally Spaced Through-Holes on the Base Disc\n# 4 holes, diameter = 6 mm, pitch circle diameter (PCD) = 60 mm (radius = 30)\n# We can use polar array / cboreHole or simple circle pattern on the base face\nflange = (\n    flange.faces(\">Z\")\n    .workplane()\n    .polarArray(30, 0, 360, 4)\n    .circle(3)  # 6 mm diameter -> radius 3 mm\n    .extrude(-24, combine=\"cut\")\n)\n\n# Export the final solid strictly to \"output.step\"\ncq.exporters.export(flange, \"output.step\")\n```"
+      }
+    ]
+  },
+  {
+    "task_id": "hard_01_u_clevis",
+    "difficulty": "Hard",
+    "pass_at_1": false,
+    "pass_at_k": false,
+    "turns_used": 3,
+    "history": [
+      {
+        "turn": 1,
+        "eval": {
+          "l1_exec_pass": false,
+          "l2_geom_valid": false,
+          "l3_dim_pass": false,
+          "overall_pass": false,
+          "pred_bbox_sorted_mm": null,
+          "pred_volume_mm3": null,
+          "bbox_max_err_pct": null,
+          "volume_err_pct": null,
+          "pred_num_faces": null,
+          "pred_com_offset_mm": null,
+          "com_err_mm": null,
+          "pred_gyration_radii_mm": null,
+          "gyration_err_mm": null,
+          "feedback": "Execution Failed (Python Error):\n    return self.mySelector.filter(objectList)\n  File \"C:\\Users\\yunqi\\.conda\\envs\\cad_eval\\lib\\site-packages\\cadquery\\selectors.py\", line 751, in filter\n    return self.mySelector.filter(objectList)\n  File \"C:\\Users\\yunqi\\.conda\\envs\\cad_eval\\lib\\site-packages\\cadquery\\selectors.py\", line 435, in filter\n    objectlist = _NthSelector.filter(self, objectlist)\n  File \"C:\\Users\\yunqi\\.conda\\envs\\cad_eval\\lib\\site-packages\\cadquery\\selectors.py\", line 293, in filter\n    raise ValueError(\"Can not return the Nth element of an empty list\")\nValueError: Can not return the Nth element of an empty list\nPlease fix the code and ensure it runs without errors."
+        },
+        "llm_output": "```python\nimport cadquery as cq\n\n# Base parameters\nbase_x = 50.0  # Length along X\nbase_y = 30.0  # Width along Y\nbase_z = 10.0  # Thickness of the horizontal base\n\n# Wall parameters\nwall_thick_x = 8.0  # Thickness of each vertical wall along X\nwall_y = 30.0       # Width along Y (matches base_y)\ntotal_height_z = 40.0  # Total height from the bottom of the base\nwall_height_z = total_height_z - base_z  # Height of the vertical walls from the top of the base\n\n# 1. Create the main U-shaped solid\n# Build on the XY plane, centered in X and Y, with bottom at Z=0.\n# We will create the base and the two side walls in a single profile extrusion or clean union.\n\n# Let's create the base\nbase = cq.Workplane(\"XY\", origin=(0, 0, 0)).box(base_x, base_y, base_z, centered=(True, True, False))\n\n# Left wall (positioned at the negative X edge)\n# X center for left wall: -base_x/2 + wall_thick_x/2\nleft_wall_x = -base_x / 2.0 + wall_thick_x / 2.0\nleft_wall = (\n    cq.Workplane(\"XY\", origin=(0, 0, base_z))\n    .workplane(offset=0)\n    .center(left_wall_x, 0)\n    .box(wall_thick_x, wall_y, wall_height_z, centered=(True, True, False))\n)\n\n# Right wall (positioned at the positive X edge)\n# X center for right wall: base_x/2 - wall_thick_x/2\nright_wall_x = base_x / 2.0 - wall_thick_x / 2.0\nright_wall = (\n    cq.Workplane(\"XY\", origin=(0, 0, base_z))\n    .workplane(offset=0)\n    .center(right_wall_x, 0)\n    .box(wall_thick_x, wall_y, wall_height_z, centered=(True, True, False))\n)\n\n# Combine the base and walls into a single solid\nclevis = base.union(left_wall).union(right_wall)\n\n# 2. Add the horizontal pin hole (10 mm diameter) along the X axis\n# Center along Y = 0, Z = 28 mm from the bottom\npin_hole_diameter = 10.0\npin_hole_z = 28.0\n\n# To cut cleanly through both walls along the X axis, we can start from an X offset outside the left wall\n# and cut all the way through to the outside of the right wall.\nclevis = (\n    clevis.faces(\"<Y\") # Just to pick a reference, or we can use the YZ plane directly\n    .workplane(origin=(0, 0, pin_hole_z))\n    .transformed(rotate=(0, 90, 0)) # Rotate to align workplane normal with X axis\n    .hole(pin_hole_diameter, depth=base_x + 20.0)\n)\n\n# 3. Add the central vertical through-hole (6 mm diameter) in the base\nbase_hole_diameter = 6.0\nclevis = (\n    clevis.workplane(offset=0)\n    .faces(\">Z[2]\") # Select top face of the base or just use XY at base_z\n    .workplane(origin=(0, 0, base_z))\n    .hole(base_hole_diameter, depth=base_z + 5.0)\n)\n\n# 4. Apply small fillets to internal sharp corners for stress relief (last step)\n# Ensure fillet radius is safe (e.g., 1.0 mm, well under wall thicknesses)\ntry:\n    # Select internal edges where walls meet the base\n    result = clevis.edges(\"|Y and Z>10 and Z<11\").fillet(1.0)\nexcept Exception:\n    # Fallback if edge selection is ambiguous\n    result = clevis\n\n# Export the final solid strictly to \"output.step\"\ncq.exporters.export(result, \"output.step\")\n```"
+      },
+      {
+        "turn": 2,
+        "eval": {
+          "l1_exec_pass": false,
+          "l2_geom_valid": false,
+          "l3_dim_pass": false,
+          "overall_pass": false,
+          "pred_bbox_sorted_mm": null,
+          "pred_volume_mm3": null,
+          "bbox_max_err_pct": null,
+          "volume_err_pct": null,
+          "pred_num_faces": null,
+          "pred_com_offset_mm": null,
+          "com_err_mm": null,
+          "pred_gyration_radii_mm": null,
+          "gyration_err_mm": null,
+          "feedback": "Execution Failed (Python Error):\n    cq.Workplane(\"YZ\")\n  File \"C:\\Users\\yunqi\\.conda\\envs\\cad_eval\\lib\\site-packages\\cadquery\\cq.py\", line 3064, in extrude\n    return self.cutBlind(until, clean, both, taper)\n  File \"C:\\Users\\yunqi\\.conda\\envs\\cad_eval\\lib\\site-packages\\cadquery\\cq.py\", line 3577, in cutBlind\n    solidRef = self.findSolid()\n  File \"C:\\Users\\yunqi\\.conda\\envs\\cad_eval\\lib\\site-packages\\cadquery\\cq.py\", line 746, in findSolid\n    raise ValueError(\nValueError: Cannot find a solid on the stack or in the parent chain\nPlease fix the code and ensure it runs without errors."
+        },
+        "llm_output": "```python\nimport cadquery as cq\n\n# Base parameters\nbase_x = 50.0  # Length along X\nbase_y = 30.0  # Width along Y\nbase_z = 10.0  # Thickness of the horizontal base\n\n# Wall parameters\nwall_thick_x = 8.0     # Thickness of each vertical wall along X\nwall_y = 30.0          # Width along Y (matches base_y)\ntotal_height_z = 40.0  # Total height from the bottom of the base\nwall_height_z = total_height_z - base_z  # Height of the vertical walls (30 mm)\n\n# 1. Create the main U-shaped solid via a single extrusion profile on the XZ plane\n# This avoids any overlapping face artifacts or disjointed union issues.\n# Profile shape in XZ plane:\n# Starts at (-25, 0), goes to (25, 0), (25, 10), (25, 40), (17, 40), (17, 10), (-17, 10), (-17, 40), (-25, 40), back to (-25, 0)\nhalf_x = base_x / 2.0\ninner_half_x = half_x - wall_thick_x\n\npts = [\n    (-half_x, 0.0),\n    (half_x, 0.0),\n    (half_x, total_height_z),\n    (inner_half_x, total_height_z),\n    (inner_half_x, base_z),\n    (-inner_half_x, base_z),\n    (-inner_half_x, total_height_z),\n    (-half_x, total_height_z),\n]\n\nclevis = (\n    cq.Workplane(\"XZ\")\n    .polyline(pts)\n    .close()\n    .extrude(wall_y / 2.0, both=True)  # Extrude symmetrically along Y\n)\n\n# 2. Add the horizontal pin hole (10 mm diameter) along the X axis\n# Centered along Y=0, Z=28 mm from the bottom\npin_hole_diameter = 10.0\npin_hole_z = 28.0\n\nclevis = (\n    cq.Workplane(\"YZ\")\n    .workplane(offset=0)\n    .center(0.0, pin_hole_z)\n    .circle(pin_hole_diameter / 2.0)\n    .extrude(base_x + 20.0, both=True, combine=\"cut\")\n)\n\n# 3. Add the central vertical through-hole (6 mm diameter) in the base\nbase_hole_diameter = 6.0\n\nclevis = (\n    cq.Workplane(\"XY\", origin=(0, 0, 0))\n    .workplane(offset=base_z / 2.0)\n    .center(0.0, 0.0)\n    .circle(base_hole_diameter / 2.0)\n    .extrude(base_z + 10.0, both=True, combine=\"cut\")\n)\n\n# Final solid assignment\nresult = clevis\n\n# Export the final solid strictly to \"output.step\"\ncq.exporters.export(result, \"output.step\")\n```"
+      },
+      {
+        "turn": 3,
+        "eval": {
+          "l1_exec_pass": false,
+          "l2_geom_valid": false,
+          "l3_dim_pass": false,
+          "overall_pass": false,
+          "pred_bbox_sorted_mm": null,
+          "pred_volume_mm3": null,
+          "bbox_max_err_pct": null,
+          "volume_err_pct": null,
+          "pred_num_faces": null,
+          "pred_com_offset_mm": null,
+          "com_err_mm": null,
+          "pred_gyration_radii_mm": null,
+          "gyration_err_mm": null,
+          "feedback": "Execution Failed (Python Error):\n    cq.Workplane(\"YZ\", origin=(0, 0, pin_hole_z))\n  File \"C:\\Users\\yunqi\\.conda\\envs\\cad_eval\\lib\\site-packages\\cadquery\\cq.py\", line 3064, in extrude\n    return self.cutBlind(until, clean, both, taper)\n  File \"C:\\Users\\yunqi\\.conda\\envs\\cad_eval\\lib\\site-packages\\cadquery\\cq.py\", line 3577, in cutBlind\n    solidRef = self.findSolid()\n  File \"C:\\Users\\yunqi\\.conda\\envs\\cad_eval\\lib\\site-packages\\cadquery\\cq.py\", line 746, in findSolid\n    raise ValueError(\nValueError: Cannot find a solid on the stack or in the parent chain\nPlease fix the code and ensure it runs without errors."
+        },
+        "llm_output": "```python\nimport cadquery as cq\n\n# Base parameters\nbase_x = 50.0  # Length along X\nbase_y = 30.0  # Width along Y\nbase_z = 10.0  # Thickness of the horizontal base\n\n# Wall parameters\nwall_thick_x = 8.0     # Thickness of each vertical wall along X\nwall_y = 30.0          # Width along Y (matches base_y)\ntotal_height_z = 40.0  # Total height from the bottom of the base\nwall_height_z = total_height_z - base_z  # Height of the vertical walls (30 mm)\n\n# 1. Create the main U-shaped solid via a single base box and two wall boxes, unioned cleanly.\n# Base: centered in X and Y, bottom at Z=0.\nbase = cq.Workplane(\"XY\", origin=(0, 0, 0)).box(base_x, base_y, base_z, centered=(True, True, False))\n\n# Left wall: centered in Y, positioned on the left edge of the base, sitting on top of the base (Z = base_z).\nleft_wall_x = -base_x / 2.0 + wall_thick_x / 2.0\nleft_wall = (\n    cq.Workplane(\"XY\", origin=(left_wall_x, 0, base_z))\n    .box(wall_thick_x, wall_y, wall_height_z, centered=(True, True, False))\n)\n\n# Right wall: centered in Y, positioned on the right edge of the base, sitting on top of the base (Z = base_z).\nright_wall_x = base_x / 2.0 - wall_thick_x / 2.0\nright_wall = (\n    cq.Workplane(\"XY\", origin=(right_wall_x, 0, base_z))\n    .box(wall_thick_x, wall_y, wall_height_z, centered=(True, True, False))\n)\n\n# Combine all three components into a single solid using .union()\nclevis = base.union(left_wall).union(right_wall)\n\n# 2. Add the horizontal pin hole (10 mm diameter) along the X axis\n# Passing through both vertical walls along the X axis, centered along Y and at Z = 28 mm from the bottom.\npin_hole_diameter = 10.0\npin_hole_z = 28.0\n\nclevis = (\n    cq.Workplane(\"YZ\", origin=(0, 0, pin_hole_z))\n    .circle(pin_hole_diameter / 2.0)\n    .extrude(base_x + 20.0, both=True, combine=\"cut\")\n)\n\n# 3. Add the central vertical through-hole (6 mm diameter) in the base\nbase_hole_diameter = 6.0\n\nclevis = (\n    cq.Workplane(\"XY\", origin=(0, 0, 0))\n    .circle(base_hole_diameter / 2.0)\n    .extrude(base_z + 20.0, both=True, combine=\"cut\")\n)\n\n# Final solid assignment\nresult = clevis\n\n# Export the final solid strictly to \"output.step\"\ncq.exporters.export(result, \"output.step\")\n```"
+      }
+    ]
+  },
+  {
+    "task_id": "hard_02_sensor_enclosure",
+    "difficulty": "Hard",
+    "pass_at_1": false,
+    "pass_at_k": true,
+    "turns_used": 3,
+    "history": [
+      {
+        "turn": 1,
+        "eval": {
+          "l1_exec_pass": true,
+          "l2_geom_valid": true,
+          "l3_dim_pass": false,
+          "overall_pass": false,
+          "pred_bbox_sorted_mm": [
+            30.0,
+            50.0,
+            70.0
+          ],
+          "pred_volume_mm3": 37296.0,
+          "bbox_max_err_pct": 0.0,
+          "volume_err_pct": 1.23,
+          "pred_num_faces": 11,
+          "pred_com_offset_mm": [
+            3.6306,
+            0.0,
+            0.0
+          ],
+          "com_err_mm": 0.4052,
+          "pred_gyration_radii_mm": [
+            20.2019,
+            25.6227,
+            29.7952
+          ],
+          "gyration_err_mm": 0.114,
+          "feedback": "Dimensional Check Failed:\n- Volume mismatch: got 37296.0 mm^3, expected 36843.6 mm^3 (error 1.23% > 0.5%).\n- Face count mismatch: got 11 faces, expected 12. Extra faces usually mean unrequested fillets/chamfers, holes that do not go all the way through, or cuts that hit the wrong place; missing faces mean a feature was never created.\n- Center of mass mismatch: for bounding box dimensions [30.0, 50.0, 70.0] mm, its offset from the bounding box center is [3.6306, 0.0, 0.0] mm, expected [3.6752, 0.0, 0.4052] mm. A feature is likely misplaced (wrong face or wrong local workplane origin).\n- Mass distribution mismatch: got radii of gyration [20.2019, 25.6227, 29.7952] mm, expected [20.3159, 25.51, 29.7489] mm. If this is the only error, sizes are right but features are in the wrong position: check hole spacing, pitch circle diameter and pattern dimensions.\nRe-check all dimensions, hole diameters, wall thicknesses, and coordinate offsets."
+        },
+        "llm_output": "```python\nimport cadquery as cq\n\n# Outer dimensions\nlength_x = 70.0\nwidth_y = 50.0\nheight_z = 30.0\n\n# Wall and floor thickness\nthickness = 4.0\n\n# 1. Build the main outer rectangular box centered in X and Y, starting at Z=0\n# Using centered=(True, True, False) places the bottom face at Z=0\nhousing = cq.Workplane(\"XY\", origin=(0, 0, 0)).box(\n    length_x, width_y, height_z, centered=(True, True, False)\n)\n\n# 2. Hollow out the interior from the top face\n# Inner dimensions: X = 70 - 8 = 62, Y = 50 - 8 = 42, depth = 30 - 4 = 26\n# We select the top face (Z = height_z) and pocket downward by 26 mm\ninner_depth = height_z - thickness\ninner_x = length_x - (2 * thickness)\ninner_y = width_y - (2 * thickness)\n\nhousing = (\n    housing.faces(\">Z\")\n    .workplane()\n    .rect(inner_x, inner_y)\n    .cutBlind(-inner_depth)\n)\n\n# 3. Add a 12 mm diameter cable pass-through hole on one of the 50 mm x 30 mm side walls\n# The 50 mm side walls are at Y = +width_y/2 and Y = -width_y/2.\n# We select the wall at Y = +width_y/2 (the front/back Y face).\n# Center of this wall in X is 0, and the hole is at Z = 15 mm from the bottom.\nhousing = (\n    housing.faces(\">Y\")\n    .workplane()\n    .center(0, 15.0)  # relative to the center of the 50x30 face\n    .circle(12.0 / 2.0)  # 12 mm diameter\n    .cutThruAll()\n)\n\n# 4. Apply a small fillet on the top outer edge for a clean finish (must be less than wall thickness)\n# Let's fillet the outer vertical edges slightly (e.g., 1.5 mm radius)\n# and the outer top perimeter edges.\ntry:\n    housing = housing.edges(\"|Z and not(Inner)\").fillet(1.5)\nexcept Exception:\n    # Fallback if edge selector is too strict\n    pass\n\n# Assign final solid to result\nresult = housing\n\n# Export to STEP format strictly as required\ncq.exporters.export(result, \"output.step\")\n```"
+      },
+      {
+        "turn": 2,
+        "eval": {
+          "l1_exec_pass": true,
+          "l2_geom_valid": true,
+          "l3_dim_pass": false,
+          "overall_pass": false,
+          "pred_bbox_sorted_mm": [
+            30.0,
+            50.0,
+            70.0
+          ],
+          "pred_volume_mm3": 36843.611,
+          "bbox_max_err_pct": 0.0,
+          "volume_err_pct": 0.0,
+          "pred_num_faces": 12,
+          "pred_com_offset_mm": [
+            3.6752,
+            0.2824,
+            0.0
+          ],
+          "com_err_mm": 0.4052,
+          "pred_gyration_radii_mm": [
+            20.1559,
+            25.772,
+            29.8656
+          ],
+          "gyration_err_mm": 0.262,
+          "feedback": "Dimensional Check Failed:\n- Center of mass mismatch: for bounding box dimensions [30.0, 50.0, 70.0] mm, its offset from the bounding box center is [3.6752, 0.2824, 0.0] mm, expected [3.6752, 0.0, 0.4052] mm. A feature is likely misplaced (wrong face or wrong local workplane origin).\n- Mass distribution mismatch: got radii of gyration [20.1559, 25.772, 29.8656] mm, expected [20.3159, 25.51, 29.7489] mm. If this is the only error, sizes are right but features are in the wrong position: check hole spacing, pitch circle diameter and pattern dimensions.\nRe-check all dimensions, hole diameters, wall thicknesses, and coordinate offsets."
+        },
+        "llm_output": "```python\nimport cadquery as cq\n\n# Outer dimensions\nlength_x = 70.0\nwidth_y = 50.0\nheight_z = 30.0\n\n# Wall and floor thickness\nthickness = 4.0\n\n# 1. Build the main outer rectangular box centered in X and Y, starting at Z=0\nhousing = cq.Workplane(\"XY\", origin=(0, 0, 0)).box(\n    length_x, width_y, height_z, centered=(True, True, False)\n)\n\n# 2. Hollow out the interior from the top face using a clean box cut\n# This avoids any workplane orientation confusion and guarantees a single solid.\ninner_depth = height_z - thickness\ninner_x = length_x - (2 * thickness)\ninner_y = width_y - (2 * thickness)\n\n# Position the cutting box so its top face aligns with the housing top (Z = height_z)\n# and it extends downward by inner_depth.\ncavity_cutter = (\n    cq.Workplane(\"XY\", origin=(0, 0, height_z))\n    .box(inner_x, inner_y, inner_depth, centered=(True, True, False))\n    # shift down by inner_depth so it cuts from Z = height_z down to Z = thickness\n    .translate((0, 0, -inner_depth))\n)\n\nhousing = housing.cut(cavity_cutter)\n\n# 3. Add a 12 mm diameter cable pass-through hole centered on one of the 50 mm x 30 mm side walls\n# The Y face is at Y = width_y / 2 (25 mm). We use an extrude/cut through the wall.\n# Center of the wall in X is 0, and Z = 15.0 mm from the bottom.\nhole_cutter = (\n    cq.Workplane(\"XZ\", origin=(0, width_y / 2.0, 15.0))\n    .circle(12.0 / 2.0)\n    .extrude(thickness * 3.0, both=True)\n)\n\nhousing = housing.cut(hole_cutter)\n\n# Final solid assignment\nresult = housing\n\n# Export to STEP format strictly as required\ncq.exporters.export(result, \"output.step\")\n```"
+      },
+      {
+        "turn": 3,
+        "eval": {
+          "l1_exec_pass": true,
+          "l2_geom_valid": true,
+          "l3_dim_pass": true,
+          "overall_pass": true,
+          "pred_bbox_sorted_mm": [
+            30.0,
+            50.0,
+            70.0
+          ],
+          "pred_volume_mm3": 36843.611,
+          "bbox_max_err_pct": 0.0,
+          "volume_err_pct": 0.0,
+          "pred_num_faces": 12,
+          "pred_com_offset_mm": [
+            3.6752,
+            0.0,
+            0.4052
+          ],
+          "com_err_mm": 0.0,
+          "pred_gyration_radii_mm": [
+            20.3159,
+            25.51,
+            29.7489
+          ],
+          "gyration_err_mm": 0.0,
+          "feedback": "PASS: All execution, geometry, and dimensional checks succeeded."
+        },
+        "llm_output": "```python\nimport cadquery as cq\n\n# Outer dimensions\nlength_x = 70.0\nwidth_y = 50.0\nheight_z = 30.0\nthickness = 4.0\n\n# 1. Build the outer box centered on XY, bottom at Z=0\nouter_box = cq.Workplane(\"XY\", origin=(0, 0, 0)).box(\n    length_x, width_y, height_z, centered=(True, True, False)\n)\n\n# 2. Hollow out the interior from the top face\ninner_x = length_x - (2 * thickness)\ninner_y = width_y - (2 * thickness)\ninner_z = height_z - thickness  # 26 mm deep\n\n# Create cavity cutter positioned precisely from the top face downwards\ncavity = (\n    cq.Workplane(\"XY\", origin=(0, 0, height_z))\n    .workplane(offset=0)\n    .rect(inner_x, inner_y)\n    .extrude(-inner_z)\n)\n\nhousing = outer_box.cut(cavity)\n\n# 3. Add 12 mm diameter cable pass-through hole centered on the Y side wall\n# Y side wall is at Y = width_y / 2 (25 mm).\n# Hole center is at X = 0, Z = 15 mm.\n# We use the YZ plane offset to Y = 25, then draw a circle and cut through.\nhole_cutter = (\n    cq.Workplane(\"YZ\", origin=(width_y / 2.0, 0, 0))\n    .workplane(offset=0)\n    .center(0, 15.0)\n    .circle(12.0 / 2.0)\n    .extrude(-20.0, both=True)  # ensure it cuts through the 4mm wall completely\n)\n\nresult = housing.cut(hole_cutter)\n\n# Export to STEP format strictly as required\ncq.exporters.export(result, \"output.step\")\n```"
+      }
+    ]
+  }
+]

@@ -1,6 +1,7 @@
 {
   "model": "gemini-3.5-flash-lite",
   "max_turns": 3,
+  "diagnostic_feedback": true,
   "skill_prompt_sha256": "ee8587a5940aa0a0379f7543b4ab0ec9803a32180f177543fb50c87bafa4b634",
   "tasks_sha256": "50fc5fc68983e3c3707b2f44b9a3db7aaa13f51c8313288ad3c2b5932326a405",
   "runs_requested": 5,
@@ -36,30 +37,38 @@
     "min": 3,
     "max": 4
   },
+  "first_attempt_failures": 21,
+  "recovered": 8,
   "tasks": {
     "easy_01_hollow_cylinder": {
       "pass_at_1": 4,
-      "pass_at_k": 5
+      "pass_at_k": 5,
+      "recovered": 1
     },
     "easy_02_mounting_plate": {
       "pass_at_1": 3,
-      "pass_at_k": 5
+      "pass_at_k": 5,
+      "recovered": 2
     },
     "medium_01_l_bracket": {
       "pass_at_1": 0,
-      "pass_at_k": 0
+      "pass_at_k": 0,
+      "recovered": 0
     },
     "medium_02_stepped_flange": {
       "pass_at_1": 2,
-      "pass_at_k": 4
+      "pass_at_k": 4,
+      "recovered": 2
     },
     "hard_01_u_clevis": {
       "pass_at_1": 0,
-      "pass_at_k": 3
+      "pass_at_k": 3,
+      "recovered": 3
     },
     "hard_02_sensor_enclosure": {
       "pass_at_1": 0,
-      "pass_at_k": 0
+      "pass_at_k": 0,
+      "recovered": 0
     }
   }
 }
