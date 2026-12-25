@@ -107,7 +107,11 @@ def write_json(path: Path, data) -> None:
 
 def run_and_save(tag: str, i: int, cfg: RunConfig) -> list[dict]:
     """重复运行中的一次。跑完立即写盘，其他运行出错也不会丢失结果。"""
-    records = run_once(make_client(cfg.provider), f"{tag}_run{i}_", f"[run {i}] ", cfg)
+    try:
+        records = run_once(make_client(cfg.provider), f"{tag}_run{i}_", f"[run {i}] ", cfg)
+    except Exception as e:
+        # SDK 的异常对象无法跨进程反序列化，直接抛出会变成 BrokenProcessPool，掩盖真正的原因并连累其他运行
+        raise RuntimeError(f"{type(e).__name__}: {e}") from None
     write_json(Path(f"results/eval_report_{tag}_run{i}.json"), records)
     return records
 
