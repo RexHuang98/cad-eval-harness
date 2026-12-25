@@ -10,8 +10,21 @@
         50.0
       ],
       "volume_mm3": 24630.086,
-      "bbox_tol_pct": 0.02,
-      "volume_tol_pct": 0.02,
+      "num_faces": 6,
+      "com_offset_mm": [
+        0.1905,
+        0.0,
+        0.0
+      ],
+      "gyration_radii_mm": [
+        15.6323,
+        15.6323,
+        20.5997
+      ],
+      "bbox_tol_pct": 0.01,
+      "volume_tol_pct": 0.005,
+      "com_tol_mm": 0.01,
+      "gyration_tol_mm": 0.01,
       "must_be_single_solid": true
     }
   },
@@ -25,9 +38,22 @@
         50.0,
         80.0
       ],
-      "volume_mm3": 29034.337,
-      "bbox_tol_pct": 0.02,
-      "volume_tol_pct": 0.02,
+      "volume_mm3": 28581.947,
+      "num_faces": 11,
+      "com_offset_mm": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "gyration_radii_mm": [
+        15.139,
+        23.91,
+        28.1107
+      ],
+      "bbox_tol_pct": 0.01,
+      "volume_tol_pct": 0.005,
+      "com_tol_mm": 0.01,
+      "gyration_tol_mm": 0.01,
       "must_be_single_solid": true
     }
   },
@@ -42,8 +68,21 @@
         60.0
       ],
       "volume_mm3": 23518.009,
-      "bbox_tol_pct": 0.02,
-      "volume_tol_pct": 0.02,
+      "num_faces": 11,
+      "com_offset_mm": [
+        0.0,
+        12.1595,
+        10.8387
+      ],
+      "gyration_radii_mm": [
+        15.9591,
+        24.0034,
+        24.5114
+      ],
+      "bbox_tol_pct": 0.01,
+      "volume_tol_pct": 0.005,
+      "com_tol_mm": 0.01,
+      "gyration_tol_mm": 0.01,
       "must_be_single_solid": true
     }
   },
@@ -58,8 +97,21 @@
         80.0
       ],
       "volume_mm3": 51873.978,
-      "bbox_tol_pct": 0.02,
-      "volume_tol_pct": 0.02,
+      "num_faces": 10,
+      "com_offset_mm": [
+        4.5116,
+        0.0,
+        0.0
+      ],
+      "gyration_radii_mm": [
+        19.4163,
+        19.4163,
+        25.9737
+      ],
+      "bbox_tol_pct": 0.01,
+      "volume_tol_pct": 0.005,
+      "com_tol_mm": 0.01,
+      "gyration_tol_mm": 0.01,
       "must_be_single_solid": true
     }
   },
@@ -74,8 +126,21 @@
         50.0
       ],
       "volume_mm3": 27860.62,
-      "bbox_tol_pct": 0.02,
-      "volume_tol_pct": 0.02,
+      "num_faces": 13,
+      "com_offset_mm": [
+        0.0,
+        5.7002,
+        0.0
+      ],
+      "gyration_radii_mm": [
+        14.7689,
+        20.0385,
+        21.4938
+      ],
+      "bbox_tol_pct": 0.01,
+      "volume_tol_pct": 0.005,
+      "com_tol_mm": 0.01,
+      "gyration_tol_mm": 0.01,
       "must_be_single_solid": true
     }
   },
@@ -90,8 +155,21 @@
         70.0
       ],
       "volume_mm3": 36843.611,
-      "bbox_tol_pct": 0.02,
-      "volume_tol_pct": 0.02,
+      "num_faces": 12,
+      "com_offset_mm": [
+        3.6752,
+        0.0,
+        0.4052
+      ],
+      "gyration_radii_mm": [
+        20.3159,
+        25.51,
+        29.7489
+      ],
+      "bbox_tol_pct": 0.01,
+      "volume_tol_pct": 0.005,
+      "com_tol_mm": 0.01,
+      "gyration_tol_mm": 0.01,
       "must_be_single_solid": true
     }
   }

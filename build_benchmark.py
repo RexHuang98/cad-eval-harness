@@ -1,5 +1,10 @@
 import json
+import sys
+from math import pi
+
 import cadquery as cq
+
+from evaluator import measure_solid
 
 
 def build_tasks():
@@ -14,6 +19,7 @@ def build_tasks():
                 "an inner diameter of 30 mm, and a height of 20 mm. "
                 "Apply a 2 mm chamfer to both the inner and outer circular edges on the top face."
             ),
+            "analytic_volume": pi * (25**2 - 15**2) * 20 - 2 * pi * 2 * ((25 - 2 / 3) + (15 + 2 / 3)),
             "model": (
                 cq.Workplane("XY")
                 .circle(25)
@@ -33,12 +39,16 @@ def build_tasks():
                 "through-holes each with a diameter of 6 mm arranged in a 60 mm x 30 mm "
                 "centered rectangular pattern."
             ),
+            "analytic_volume": 80 * 50 * 8 - pi * 10**2 * 8 - 4 * pi * 3**2 * 8,
             "model": (
                 cq.Workplane("XY")
                 .box(80, 50, 8)
                 .faces(">Z")
                 .workplane()
                 .hole(20)
+                # hole() 之后栈上是整个实体，必须重新选顶面，否则角孔会从板厚中面开始，只打一半深
+                .faces(">Z")
+                .workplane()
                 .rect(60, 30, forConstruction=True)
                 .vertices()
                 .hole(6)
@@ -58,6 +68,7 @@ def build_tasks():
                 "Add one 16 mm diameter through-hole centered along Y on the vertical wall, "
                 "at a height of 30 mm from the bottom of the base."
             ),
+            "analytic_volume": 60 * 40 * 6 + 6 * 40 * 44 - 2 * pi * 2.5**2 * 6 - pi * 8**2 * 6,
             "model": (
                 cq.Workplane("XY")
                 .box(60, 40, 6, centered=(True, True, False))
@@ -90,6 +101,7 @@ def build_tasks():
                 "Add a central through-bore of diameter 20 mm passing through the entire part. "
                 "Add 4 equally spaced through-holes of diameter 6 mm on the base disc at a pitch circle diameter (PCD) of 60 mm."
             ),
+            "analytic_volume": pi * 40**2 * 8 + pi * 20**2 * 16 - pi * 10**2 * 24 - 4 * pi * 3**2 * 8,
             "model": (
                 cq.Workplane("XY")
                 .circle(40)
@@ -119,6 +131,7 @@ def build_tasks():
                 "centered along Y and at a height of 28 mm from the bottom. "
                 "Add a central 6 mm diameter vertical through-hole in the base."
             ),
+            "analytic_volume": 50 * 30 * 10 + 2 * 8 * 30 * 30 - 2 * pi * 5**2 * 8 - pi * 3**2 * 10,
             "model": (
                 cq.Workplane("XY")
                 .box(50, 30, 10, centered=(True, True, False))
@@ -153,6 +166,7 @@ def build_tasks():
                 "Add one 12 mm diameter circular cable pass-through hole centered on one of the "
                 "50 mm x 30 mm side walls (at 15 mm height from the bottom)."
             ),
+            "analytic_volume": 70 * 50 * 30 - 62 * 42 * 26 - pi * 6**2 * 4,
             "model": (
                 cq.Workplane("XY")
                 .box(70, 50, 30, centered=(True, True, False))
@@ -174,36 +188,41 @@ def build_tasks():
 
     output_tasks = []
     for item in raw_tasks:
-        shape = item["model"].val()
-        bb = shape.BoundingBox()
-        bbox_sorted = sorted([round(bb.xlen, 3), round(bb.ylen, 3), round(bb.zlen, 3)])
-        vol = round(shape.Volume(), 3)
+        solids = item["model"].solids().vals()
+        assert len(solids) == 1, f"{item['task_id']} is not a single solid!"
+        assert solids[0].isValid(), f"{item['task_id']} is not a valid solid!"
 
-        assert shape.isValid(), f"{item['task_id']} is not a valid solid!"
-        assert len(item["model"].solids().vals()) == 1, f"{item['task_id']} is not a single solid!"
+        m = measure_solid(solids[0])
+        # 参考模型本身也可能写错，所以用手算体积独立核对
+        assert abs(m["volume_mm3"] - item["analytic_volume"]) < 0.01, (
+            f"{item['task_id']}: reference volume {m['volume_mm3']} != analytic {item['analytic_volume']:.3f}"
+        )
 
         output_tasks.append({
             "task_id": item["task_id"],
             "difficulty": item["difficulty"],
             "prompt": item["prompt"],
             "ground_truth": {
-                "bbox_sorted_mm": bbox_sorted,
-                "volume_mm3": vol,
-                "bbox_tol_pct": 0.02,
-                "volume_tol_pct": 0.02,
+                **m,
+                "bbox_tol_pct": 0.01,
+                "volume_tol_pct": 0.005,
+                "com_tol_mm": 0.01,
+                "gyration_tol_mm": 0.01,
                 "must_be_single_solid": True,
             },
         })
-        print(f"[OK] {item['task_id']:26s} | BBox: {bbox_sorted} | Vol: {vol:.1f} mm^3")
+        print(f"[OK] {item['task_id']:26s} | BBox: {m['bbox_sorted_mm']} | Vol: {m['volume_mm3']:.1f} mm^3 "
+              f"| Faces: {m['num_faces']} | CoM offset: {m['com_offset_mm']}")
 
     with open("tasks.json", "w", encoding="utf-8") as f:
         json.dump(output_tasks, f, indent=2, ensure_ascii=False)
     print("\nSaved 6 benchmark tasks to tasks.json!")
-    
-    from ocp_vscode import show
-    show(raw_tasks[3]["model"])
+
+    # 可选：python build_benchmark.py --show，需要已打开 OCP CAD Viewer
+    if "--show" in sys.argv:
+        from ocp_vscode import show
+        show(raw_tasks[3]["model"])
 
 
 if __name__ == "__main__":
     build_tasks()
-    

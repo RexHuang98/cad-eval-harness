@@ -5,8 +5,11 @@ import json
 import shutil
 import tempfile
 import subprocess
+from concurrent.futures import ProcessPoolExecutor
+from itertools import permutations
 from pathlib import Path
 import cadquery as cq
+import numpy as np
 
 
 def extract_python_code(llm_output: str) -> str:
@@ -16,6 +19,53 @@ def extract_python_code(llm_output: str) -> str:
     if matches:
         return matches[0].strip()
     return llm_output.strip()
+
+
+def measure_solid(solid) -> dict:
+    """
+    测量实体的确定性几何指标。标准答案与模型输出必须共用此函数，保证口径一致。
+    - 先 clean() 合并共面/共柱面碎片，避免建模方式不同造成面数差异。
+    - com_offset_mm 是质心到包围盒中心的距离，各轴顺序与 bbox_sorted_mm 对应，
+      取绝对值，因此对平移、90 度旋转和镜像都不敏感。
+    - gyration_radii_mm 是绕三个主惯性轴的回转半径 sqrt(I/V)，与朝向无关。
+      它能发现对称的位置错误（如孔的 PCD 写错），这类错误不改变体积、面数和质心。
+    """
+    solid = solid.clean()
+    bb = solid.BoundingBox()
+    com = solid.Center()
+    volume = solid.Volume()
+    moments = np.linalg.eigvalsh(np.array(cq.Shape.matrixOfInertia(solid)))
+    axes = sorted([
+        (round(bb.xlen, 3), round(abs(com.x - bb.center.x), 4)),
+        (round(bb.ylen, 3), round(abs(com.y - bb.center.y), 4)),
+        (round(bb.zlen, 3), round(abs(com.z - bb.center.z), 4)),
+    ])
+    return {
+        "bbox_sorted_mm": [a[0] for a in axes],
+        "volume_mm3": round(volume, 3),
+        "num_faces": len(solid.Faces()),
+        "com_offset_mm": [a[1] for a in axes],
+        "gyration_radii_mm": [round(float(m / volume) ** 0.5, 4) for m in moments],
+    }
+
+
+def com_offset_error(pred: dict, gt: dict, bbox_tol: float) -> float | None:
+    """
+    质心偏移的最大误差 (mm)。包围盒有等长边时轴的对应关系不唯一，
+    所以在所有尺寸匹配的轴排列中取最小误差；尺寸对不上时返回 None。
+    """
+    errs = []
+    for perm in permutations(range(3)):
+        dims_match = all(
+            abs(pred["bbox_sorted_mm"][i] - g) <= bbox_tol * g
+            for i, g in zip(perm, gt["bbox_sorted_mm"])
+        )
+        if dims_match:
+            errs.append(max(
+                abs(pred["com_offset_mm"][i] - g)
+                for i, g in zip(perm, gt["com_offset_mm"])
+            ))
+    return min(errs) if errs else None
 
 
 def evaluate_code(
@@ -37,6 +87,11 @@ def evaluate_code(
         "pred_volume_mm3": None,
         "bbox_max_err_pct": None,
         "volume_err_pct": None,
+        "pred_num_faces": None,
+        "pred_com_offset_mm": None,
+        "com_err_mm": None,
+        "pred_gyration_radii_mm": None,
+        "gyration_err_mm": None,
         "feedback": "",
     }
 
@@ -119,37 +174,66 @@ def evaluate_code(
 
         result["l2_geom_valid"] = True
 
-        # ---------------- L3: 尺寸与体积精度检查 ----------------
-        bb = solid.BoundingBox()
-        pred_bbox = sorted([round(bb.xlen, 3), round(bb.ylen, 3), round(bb.zlen, 3)])
-        pred_vol = round(solid.Volume(), 3)
+        # ---------------- L3: 尺寸、体积、面数、质心与惯性检查 ----------------
+        pred = measure_solid(solid)
+        pred_bbox = pred["bbox_sorted_mm"]
+        pred_vol = pred["volume_mm3"]
 
         gt_bbox = ground_truth["bbox_sorted_mm"]
         gt_vol = ground_truth["volume_mm3"]
-        bbox_tol = ground_truth.get("bbox_tol_pct", 0.02)
-        vol_tol = ground_truth.get("volume_tol_pct", 0.02)
+        gt_faces = ground_truth["num_faces"]
+        bbox_tol = ground_truth["bbox_tol_pct"]
+        vol_tol = ground_truth["volume_tol_pct"]
+        com_tol = ground_truth["com_tol_mm"]
+        gt_gyr = ground_truth["gyration_radii_mm"]
+        gyr_tol = ground_truth["gyration_tol_mm"]
 
         bbox_errs = [
             abs(p - g) / max(g, 1e-6) for p, g in zip(pred_bbox, gt_bbox)
         ]
         max_bbox_err = max(bbox_errs)
         vol_err = abs(pred_vol - gt_vol) / max(gt_vol, 1e-6)
+        com_err = com_offset_error(pred, ground_truth, bbox_tol)
+        gyr_err = max(abs(p - g) for p, g in zip(pred["gyration_radii_mm"], gt_gyr))
 
         result["pred_bbox_sorted_mm"] = pred_bbox
         result["pred_volume_mm3"] = pred_vol
         result["bbox_max_err_pct"] = round(max_bbox_err * 100, 2)
         result["volume_err_pct"] = round(vol_err * 100, 2)
+        result["pred_num_faces"] = pred["num_faces"]
+        result["pred_com_offset_mm"] = pred["com_offset_mm"]
+        result["com_err_mm"] = None if com_err is None else round(com_err, 4)
+        result["pred_gyration_radii_mm"] = pred["gyration_radii_mm"]
+        result["gyration_err_mm"] = round(gyr_err, 4)
 
         errors = []
         if max_bbox_err > bbox_tol:
             errors.append(
                 f"Bounding box mismatch: got sorted dimensions {pred_bbox} mm, "
-                f"expected {gt_bbox} mm (max error {result['bbox_max_err_pct']}% > {bbox_tol*100:.0f}%)."
+                f"expected {gt_bbox} mm (max error {result['bbox_max_err_pct']}% > {bbox_tol*100:g}%)."
             )
         if vol_err > vol_tol:
             errors.append(
                 f"Volume mismatch: got {pred_vol:.1f} mm^3, "
-                f"expected {gt_vol:.1f} mm^3 (error {result['volume_err_pct']}% > {vol_tol*100:.0f}%)."
+                f"expected {gt_vol:.1f} mm^3 (error {result['volume_err_pct']}% > {vol_tol*100:g}%)."
+            )
+        if pred["num_faces"] != gt_faces:
+            errors.append(
+                f"Face count mismatch: got {pred['num_faces']} faces, expected {gt_faces}. "
+                "Extra faces usually mean unrequested fillets/chamfers, holes that do not go all the way "
+                "through, or cuts that hit the wrong place; missing faces mean a feature was never created."
+            )
+        if com_err is not None and com_err > com_tol:
+            errors.append(
+                f"Center of mass mismatch: for bounding box dimensions {pred_bbox} mm, its offset from the "
+                f"bounding box center is {pred['com_offset_mm']} mm, expected {ground_truth['com_offset_mm']} mm. "
+                "A feature is likely misplaced (wrong face or wrong local workplane origin)."
+            )
+        if gyr_err > gyr_tol:
+            errors.append(
+                f"Mass distribution mismatch: got radii of gyration {pred['gyration_radii_mm']} mm, "
+                f"expected {gt_gyr} mm. If this is the only error, sizes are right but features are in the "
+                "wrong position: check hole spacing, pitch circle diameter and pattern dimensions."
             )
 
         if errors:
@@ -166,36 +250,80 @@ def evaluate_code(
 
 
 # ==================== 本地自检测试 ====================
-if __name__ == "__main__":
-    with open("tasks.json", "r", encoding="utf-8") as f:
-        tasks = json.load(f)
-
-    t0 = tasks[0]  # easy_01_hollow_cylinder
-    print(f"Testing evaluator on task: {t0['task_id']}\n")
-
-    # 1. 测试正确代码
-    good_code = """```python
-import cadquery as cq
+# (名称, task_id, 代码, 期望是否通过, 反馈中必须出现的文字)
+SELF_TESTS = [
+    ("good code", "easy_01_hollow_cylinder", """
 result = cq.Workplane("XY").circle(25).circle(15).extrude(20).faces(">Z").edges().chamfer(2)
-cq.exporters.export(result, "output.step")
-```"""
-    print("[Case 1: Good Code]")
-    print(json.dumps(evaluate_code(good_code, t0["ground_truth"]), indent=2))
-
-    # 2. 测试尺寸写错的代码（高度写成了 30 而不是 20）
-    wrong_dim_code = """```python
-import cadquery as cq
+""", True, "PASS"),
+    ("wrong height", "easy_01_hollow_cylinder", """
 result = cq.Workplane("XY").circle(25).circle(15).extrude(30).faces(">Z").edges().chamfer(2)
-cq.exporters.export(result, "output.step")
-```"""
-    print("\n[Case 2: Wrong Dimensions]")
-    print(json.dumps(evaluate_code(wrong_dim_code, t0["ground_truth"]), indent=2))
-
-    # 3. 测试语法/运行报错的代码（倒角半径过大导致内核崩溃）
-    crash_code = """```python
-import cadquery as cq
+""", False, "Bounding box mismatch"),
+    ("runtime crash", "easy_01_hollow_cylinder", """
 result = cq.Workplane("XY").circle(25).circle(15).extrude(20).faces(">Z").edges().chamfer(99)
-cq.exporters.export(result, "output.step")
-```"""
-    print("\n[Case 3: Runtime Crash]")
-    print(json.dumps(evaluate_code(crash_code, t0["ground_truth"]), indent=2))
+""", False, "Execution Failed"),
+    # 几何正确，但整体旋转并平移：必须仍然通过
+    ("rotated and moved", "medium_01_l_bracket", """
+r = cq.Workplane("XY").box(60, 40, 6, centered=(True, True, False))
+r = r.union(cq.Workplane("XY").box(6, 40, 50, centered=(True, True, False)).translate((27, 0, 0)))
+r = r.cut(cq.Workplane("XY").pushPoints([(-10, 10), (-10, -10)]).circle(2.5).extrude(10))
+r = r.cut(cq.Workplane("YZ").center(0, 30).circle(8).extrude(40))
+result = r.rotate((0, 0, 0), (1, 0, 0), 90).translate((5, -7, 11))
+""", True, "PASS"),
+    # 以下是旧版验证器 (2% 体积容差) 放过的真实错误
+    ("unrequested fillet", "easy_02_mounting_plate", """
+r = cq.Workplane("XY").box(80, 50, 8).faces(">Z").workplane().hole(20)
+r = r.faces(">Z").workplane().rect(60, 30, forConstruction=True).vertices().hole(6)
+result = r.edges("|Z").fillet(1.0)
+""", False, "Face count mismatch"),
+    ("half-depth holes", "easy_02_mounting_plate", """
+r = cq.Workplane("XY").box(80, 50, 8).faces(">Z").workplane().hole(20)
+result = r.faces(">Z").workplane().rect(60, 30, forConstruction=True).vertices().hole(6, 4)
+""", False, "Volume mismatch"),
+    ("base hole hits wall edge, same volume", "hard_01_u_clevis", """
+r = cq.Workplane("XY").box(50, 30, 10, centered=(True, True, False))
+for x in (-21, 21):
+    r = r.union(cq.Workplane("XY").box(8, 30, 40, centered=(True, True, False)).translate((x, 0, 0)))
+r = r.cut(cq.Workplane("YZ").workplane(offset=-30).center(0, 28).circle(5).extrude(60))
+result = r.cut(cq.Workplane("XY").center(-25, 0).circle(3).extrude(20))
+""", False, "Center of mass mismatch"),
+    ("cable hole on wrong wall", "hard_02_sensor_enclosure", """
+r = cq.Workplane("XY").box(70, 50, 30, centered=(True, True, False))
+r = r.cut(cq.Workplane("XY").workplane(offset=4).box(62, 42, 30, centered=(True, True, False)))
+result = r.cut(cq.Workplane("XZ").workplane(offset=15).center(0, 15).circle(6).extrude(30))
+""", False, "Center of mass mismatch"),
+    # 对称的位置错误：体积、面数、质心全部正确，只有惯性检查能发现
+    ("bolt circle PCD 50 instead of 60", "medium_02_stepped_flange", """
+r = cq.Workplane("XY").circle(40).extrude(8).union(cq.Workplane("XY").circle(20).extrude(24))
+r = r.cut(cq.Workplane("XY").circle(10).extrude(24))
+result = r.cut(cq.Workplane("XY").polarArray(25, 0, 360, 4).circle(3).extrude(8))
+""", False, "Mass distribution mismatch"),
+]
+
+
+def run_self_tests() -> None:
+    with open("tasks.json", "r", encoding="utf-8") as f:
+        gts = {t["task_id"]: t["ground_truth"] for t in json.load(f)}
+
+    with ProcessPoolExecutor(max_workers=4) as pool:
+        futures = [
+            pool.submit(
+                evaluate_code,
+                f'import cadquery as cq\n{code}\ncq.exporters.export(result, "output.step")\n',
+                gts[task_id],
+            )
+            for _, task_id, code, _, _ in SELF_TESTS
+        ]
+        results = [f.result() for f in futures]
+
+    failures = []
+    for (name, task_id, _, should_pass, text), res in zip(SELF_TESTS, results):
+        ok = res["overall_pass"] == should_pass and text in res["feedback"]
+        print(f"[{'OK' if ok else 'FAILED'}] {name} ({task_id}): overall_pass={res['overall_pass']}")
+        if not ok:
+            failures.append(f"{name}: expected pass={should_pass} with {text!r}, got:\n{res['feedback']}")
+    assert not failures, "\n\n".join(failures)
+    print(f"\nAll {len(SELF_TESTS)} evaluator self-tests passed.")
+
+
+if __name__ == "__main__":
+    run_self_tests()
