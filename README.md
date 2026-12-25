@@ -27,7 +27,7 @@ flowchart LR
 
 The same workflow in more detail, in Chinese:
 
-![CAD-Eval-Harness 中文工作流程图](docs/workflow.png)
+![CAD-Eval-Harness 中文工作流程图](docs/workflow.jpg)
 
 Each script runs in a separate process with a timeout and must pass three levels:
 
